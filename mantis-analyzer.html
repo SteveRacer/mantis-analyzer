@@ -54,6 +54,8 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
 th{white-space:normal;vertical-align:bottom;line-height:1.25}
 #shotTbl th{width:96px;min-width:96px;max-width:96px;font-size:12px}#shotTbl th:first-child{width:36px;min-width:36px}
 #kpis div{background:var(--card)}
+.twg{display:inline-flex;flex-direction:column;gap:0}.twg small{font-size:11px;color:var(--mut)}.twg>span{display:flex;align-items:center;gap:6px}
+.twn{width:64px;font:inherit;font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:5px;padding:2px 4px;text-align:right}
 .hb{display:flex;align-items:center;gap:10px}
 .pick{text-transform:none;letter-spacing:normal;font-weight:400;font-size:12px;padding:2px 9px;color:var(--fg)}
 #shotBtns{position:relative;display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:10px}
@@ -109,7 +111,7 @@ th{white-space:normal;vertical-align:bottom;line-height:1.25}
     <span>Pick the shot to highlight with the buttons below, a table row, or a start dot on the aim path. ← / → step through shots.</span></div>
   <div id="shotBtns"></div>
   <div class="card" style="margin-bottom:12px"><h3>Playback &amp; view</h3><div id="sPlayer"></div>
-    <div class="pbar" style="margin-top:8px"><span>Time window</span><input type="range" id="twA" step="0.01"><span id="twRead" class="mono" style="min-width:120px"></span><input type="range" id="twB" step="0.01">
+    <div class="pbar" style="margin-top:8px"><span>Time window</span><span class="twg"><small>Time before</small><span><input type="range" id="twA" step="0.01"><input type="number" id="twAn" class="twn" step="0.05" min="0" title="Seconds before the shot (click to type)"> s</span></span><span class="twg"><small>Time after</small><span><input type="range" id="twB" step="0.01"><input type="number" id="twBn" class="twn" step="0.05" title="Seconds after the shot (click to type)"> s</span></span>
       <label><input type="checkbox" id="sOthers" checked> Show all shots</label><button id="sReset" title="Zoom to the steady hold around the shot, ignoring big swings at the start and end">Auto zoom</button><button id="sFull">Full trace</button></div></div>
   <div class="sgrid">
     <div class="card"><h3>Pitch vs time (<span class="un">mrad</span>, 0 = at shot)</h3><canvas id="cP" style="height:240px"></canvas>
@@ -504,7 +506,7 @@ function renderShotBtns(){const s=SES[st.ses],box=$('#shotBtns'),w=box.clientWid
   const on=box.querySelector('button.on');if(on)box.scrollLeft=on.parentElement.offsetLeft}
 function renderSessionCharts(){
   const s=SES[st.ses],sel=s.S[st.shot],[T0,T1]=sessRange(s),aw=autoS(s).win,win=SV.t||aw,pt=SP.t,full=SV.full;
-  const twA=$('#twA'),twB=$('#twB');[twA,twB].forEach(e=>{e.min=T0;e.max=T1});twA.value=win[0];twB.value=win[1];$('#twRead').textContent=`${win[0].toFixed(2)} s → ${win[1].toFixed(2)} s`;
+  const twA=$('#twA'),twB=$('#twB');[twA,twB].forEach(e=>{e.min=T0;e.max=T1});twA.value=win[0];twB.value=win[1];if(document.activeElement!==$('#twAn'))$('#twAn').value=(-win[0]).toFixed(2);if(document.activeElement!==$('#twBn'))$('#twBn').value=win[1].toFixed(2);$('#twAn').max=(-T0).toFixed(2);$('#twBn').max=T1.toFixed(2);
   const vis=SV.others?s.S:[sel];
   const tchart=(id,key,name,vy)=>{
     const ys=[];vis.forEach(x=>inWin(x,win).forEach(i=>{if(calmOK(x,i,full))ys.push(x[key][i])}));
@@ -599,6 +601,10 @@ SP=mkPlayer('s',()=>SV.t||autoS(SES[st.ses]).win,renderSessionCharts,t=>readoutF
 HP=mkPlayer('h',()=>HV.t||hWin(),renderShotCharts,t=>readoutFor(SES[st.ses].S[st.shot])(t));
 const twSet=()=>{let a=+$('#twA').value,b=+$('#twB').value;if(b-a<.05){if(document.activeElement===$('#twA'))a=b-.05;else b=a+.05}SV.t=[a,b];renderSessionCharts()};
 $('#twA').oninput=twSet;$('#twB').oninput=twSet;
+const twType=()=>{const [T0,T1]=sessRange(SES[st.ses]);let a=-parseFloat($('#twAn').value),b=parseFloat($('#twBn').value);
+  if(!Number.isFinite(a))a=(SV.t||autoS(SES[st.ses]).win)[0];if(!Number.isFinite(b))b=(SV.t||autoS(SES[st.ses]).win)[1];
+  a=Math.max(T0,Math.min(T1,a));b=Math.max(T0,Math.min(T1,b));if(b-a<.05)b=Math.min(T1,a+.05);SV.t=[a,b];renderSessionCharts()};
+['twAn','twBn'].forEach(id=>{const e=$('#'+id);e.onchange=twType;e.onkeydown=ev=>{if(ev.key==='Enter'){twType();e.select()}};e.onfocus=()=>e.select()});
 $('#sOthers').onchange=e=>{SV.others=e.target.checked;renderSessionCharts()};
 $('#sReset').onclick=()=>{SV.t=SV.py=SV.yy=null;SV.xy.x=SV.xy.y=null;SV.full=false;renderSessionCharts()};
 $('#sFull').onclick=()=>{SV.t=sessRange(SES[st.ses]);SV.py=SV.yy=null;SV.xy.x=SV.xy.y=null;SV.full=true;renderSessionCharts()};
