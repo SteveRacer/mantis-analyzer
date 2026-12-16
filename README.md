@@ -16,7 +16,11 @@ No install, no server, no network: open `mantis-analyzer.html` in any modern bro
 
 Aim path colors: green = earlier than 1 s before the shot, yellow = last 1 s before the shot, red = after the shot.
 
-Zoom: wheel zooms time on the time graphs (Shift+wheel zooms mrad), wheel zooms the aim path, drag pans, double-click resets.
+Choose / reorder: the Overview tiles, Session table columns and Shot view metrics each have a Choose button (tick, drag or arrows). Choices and the unit setting are saved in the browser.
+
+Auto zoom: graphs open zoomed to the steady hold around the shot, ignoring big swings while settling or lowering the gun. Full trace shows everything.
+
+Zoom (mouse inside the plot area): wheel zooms time on the time graphs (Shift+wheel zooms mrad), wheel zooms the aim path, drag pans, double-click resets.
 
 ## Input format
 JSON with `sessions[]`, each having `shots[]` that carry `pitch` and `yaw` arrays (degrees, sampled at `sample_rate` Hz) plus `shot_index`, `hold_index`, `pull_index`, `score`, `angle`, `trigger_hold`, `trigger_pull`. This is the shape of the MantisX `get-session` response; a single response or a list of them also loads.

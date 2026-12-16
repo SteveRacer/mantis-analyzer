@@ -48,9 +48,23 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
 #pop em{color:var(--mut);font-style:normal}
 .i{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;border:1px solid var(--mut);color:var(--mut);font-size:11px;cursor:help;flex:none}
 .note{color:var(--mut);font-size:12px;margin-top:6px}
-.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .mgrid div{border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:help}.mgrid div:hover{border-color:var(--acc2)}
-.mgrid b{display:block;font-size:17px}.mgrid span{font-size:11px;color:var(--mut)}
+.mgrid b{display:block;font-size:17px}.mgrid span{display:block;font-size:11px;color:var(--mut);line-height:1.3;min-height:2.6em}
+th{white-space:normal;vertical-align:bottom;line-height:1.25}
+#shotTbl th{width:96px;min-width:96px;max-width:96px;font-size:12px}#shotTbl th:first-child{width:36px;min-width:36px}
+#kpis div{background:var(--card)}
+.hb{display:flex;align-items:center;gap:10px}
+.pick{text-transform:none;letter-spacing:normal;font-weight:400;font-size:12px;padding:2px 9px;color:var(--fg)}
+#shotBtns{position:relative;display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:10px}
+.sbpage{display:grid;gap:4px;flex:none;scroll-snap-align:start}
+.sbpage button{width:40px;padding:4px 0}.sbpage button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+#picker{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:30}
+#picker .mbox{background:var(--card);border-radius:10px;padding:14px 16px;width:min(480px,94vw);max-height:86vh;display:flex;flex-direction:column}
+#picker h4{margin:0 0 4px;font-size:15px}
+#pkL{list-style:none;margin:8px 0;padding:0;overflow:auto;flex:1}
+#pkL li{display:flex;align-items:center;gap:8px;padding:4px 6px;border:1px solid var(--grid);border-radius:6px;margin-bottom:4px;background:var(--card)}
+#pkL li label{flex:1;cursor:pointer}#pkL .h{cursor:grab;color:var(--mut)}#pkL li button{padding:0 6px;font-size:11px}#pkL li.drag{opacity:.4}
 .leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
 .pbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;color:var(--mut)}
 .pbar input[type=range]{accent-color:var(--acc2)}
@@ -68,7 +82,8 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
 <nav id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="session">Session</button><button data-t="shot">Shot</button><span id="units">Units <button data-u="mrad" class="on">mrad</button><button data-u="MOA">MOA</button></span></nav>
 <main>
 <section id="overview" class="on">
-  <div class="kpis" id="kpis"></div>
+  <div class="ctl" style="margin-bottom:6px"><button class="pick" data-list="kpi">Choose tiles…</button><span>Metric tiles show the mean over all shots. Hover or click a tile for its definition.</span></div>
+  <div class="mgrid" id="kpis" style="margin-bottom:12px"></div>
   <div class="row"><div class="card" style="flex-basis:100%"><h3>Metric over time</h3>
     <div class="ctl">
       <span class="fld" style="margin:0"><b>Metric</b><select id="trendM"></select><span class="i" data-infosel="trendM">i</span></span>
@@ -90,37 +105,41 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
 
 <section id="session">
   <div class="ctl"><span class="fld" style="margin:0"><b>Session</b><select id="sesSel" style="max-width:520px"></select></span>
-    <span>Pick the shot to highlight by clicking a table row below or a start dot on the aim path.</span></div>
+    <span>Pick the shot to highlight with the buttons below, a table row, or a start dot on the aim path. ← / → step through shots.</span></div>
+  <div id="shotBtns"></div>
+  <div class="card" style="margin-bottom:12px"><h3>Playback &amp; view</h3><div id="sPlayer"></div>
+    <div class="pbar" style="margin-top:8px"><span>Time window</span><input type="range" id="twA" step="0.01"><span id="twRead" class="mono" style="min-width:120px"></span><input type="range" id="twB" step="0.01">
+      <label><input type="checkbox" id="sOthers" checked> Show all shots</label><button id="sReset" title="Zoom to the steady hold around the shot, ignoring big swings at the start and end">Auto zoom</button><button id="sFull">Full trace</button></div></div>
   <div class="sgrid">
     <div class="card"><h3>Pitch vs time (<span class="un">mrad</span>, 0 = at shot)</h3><canvas id="cP" style="height:240px"></canvas>
       <h3 style="margin-top:10px">Yaw vs time (<span class="un">mrad</span>, 0 = at shot)</h3><canvas id="cY" style="height:240px"></canvas>
-      <div class="note leg">Wheel = zoom time · Shift+wheel = zoom angle · drag = pan · double-click = reset. <i style="background:var(--mut)"></i>other shots<i style="background:var(--acc2)"></i>session mean<i style="background:var(--acc)"></i>selected shot</div></div>
+      <div class="note leg">Wheel = zoom time · Shift+wheel = zoom angle · drag = pan · double-click = auto zoom. <i style="background:var(--mut)"></i>all shots<i style="background:var(--acc2)"></i>session mean<i style="background:var(--acc)"></i>selected shot</div></div>
     <div class="card"><h3>Aim path (<span class="un">mrad</span>, origin = aim at the shot)</h3><canvas id="cXYs" style="height:520px"></canvas>
-      <div class="note leg"><i style="background:#2da44e"></i>earlier than 1 s before shot<i style="background:#e0a100"></i>last 1 s before shot<i style="background:#d1242f"></i>after shot<br>Wheel = zoom · drag = pan · double-click = auto-size. Time window comes from the sliders below (or zooming the time graphs). Up = muzzle rising, right = yaw right.</div></div>
+      <div class="note leg"><i style="background:#2da44e"></i>earlier than 1 s before shot<i style="background:#f5d000"></i>last 1 s before shot<i style="background:#a33a2b"></i>after shot<br>Wheel = zoom · drag = pan · double-click = auto-size. Time window comes from the sliders above (or zooming the time graphs). Up = muzzle rising, right = yaw right.</div></div>
   </div>
-  <div class="card" style="margin-bottom:12px"><h3>Playback &amp; view</h3><div id="sPlayer"></div>
-    <div class="pbar" style="margin-top:8px"><span>Time window</span><input type="range" id="twA" step="0.01"><span id="twRead" class="mono" style="min-width:120px"></span><input type="range" id="twB" step="0.01">
-      <label><input type="checkbox" id="sOthers" checked> Show other shots</label><button id="sReset">Reset zoom</button></div></div>
-  <div class="row"><div class="card" style="flex-basis:100%"><h3>Shots</h3><div class="scroll"><table id="shotTbl"></table></div></div></div>
+  <div class="row"><div class="card" style="flex-basis:100%"><h3 class="hb">Shots <button class="pick" data-list="tbl">Choose columns…</button></h3><div class="scroll"><table id="shotTbl"></table></div>
+    <div class="note">Click a header to sort, a row to select the shot, double-click a row to open it in Shot view.</div></div></div>
 </section>
 
 <section id="shot">
   <div class="ctl"><span class="fld" style="margin:0"><b>Session</b><select id="sesSel2" style="max-width:520px"></select></span>
     <button id="prev">◀ Prev</button><b id="shotLbl"></b><button id="next">Next ▶</button></div>
-  <div class="card" style="margin-bottom:12px"><h3>Shot metrics (hover or click a box for its definition)</h3><div class="mgrid" id="mgrid"></div></div>
+  <div class="card" style="margin-bottom:12px"><h3 class="hb">Shot metrics <button class="pick" data-list="tile">Choose metrics…</button><span style="text-transform:none;letter-spacing:normal;font-weight:400">hover or click a box for its definition</span></h3><div class="mgrid" id="mgrid"></div></div>
   <div class="row">
     <div class="card"><h3>Pitch &amp; yaw vs time (<span class="un">mrad</span>, 0 = at shot)</h3><canvas id="cTS" style="height:290px"></canvas>
-      <div class="note leg"><i style="background:var(--acc2)"></i>pitch<i style="background:var(--ok)"></i>yaw · Wheel = zoom time, Shift+wheel = zoom angle, drag = pan, double-click = reset. Dotted lines: MantisX hold marker, MantisX trigger-pull marker, shot.</div></div>
+      <div class="note leg"><i style="background:var(--acc2)"></i>pitch<i style="background:var(--ok)"></i>yaw · Wheel = zoom time, Shift+wheel = zoom angle, drag = pan, double-click = auto zoom. Dotted lines: MantisX hold marker, MantisX trigger-pull marker, shot.</div></div>
     <div class="card"><h3>Aim speed (<span class="un">mrad</span>/s)</h3><canvas id="cSp" style="height:290px"></canvas></div>
   </div>
   <div class="row"><div class="card"><h3>Aim path (<span class="un">mrad</span>), colored by time</h3><canvas id="cXY2" style="height:400px"></canvas>
-    <div class="note leg"><i style="background:#2da44e"></i>earlier than 1 s before shot<i style="background:#e0a100"></i>last 1 s before shot<i style="background:#d1242f"></i>after shot<br>Ring = aim at the shot. Wheel = zoom, drag = pan, double-click = auto-size.</div></div>
+    <div class="note leg"><i style="background:#2da44e"></i>earlier than 1 s before shot<i style="background:#f5d000"></i>last 1 s before shot<i style="background:#a33a2b"></i>after shot<br>Ring = aim at the shot. Wheel = zoom, drag = pan, double-click = auto-size.</div></div>
     <div class="card" style="flex:1 1 300px"><h3>Playback &amp; view</h3><div id="hPlayer"></div>
-      <div class="pbar" style="margin-top:8px"><button id="hReset">Reset zoom</button></div>
+      <div class="pbar" style="margin-top:8px"><button id="hReset" title="Zoom to the steady hold around the shot, ignoring big swings at the start and end">Auto zoom</button><button id="hFull">Full trace</button></div>
       <div class="note">Playback runs in real time at Full, half at Half, quarter at Quarter. Space bar toggles play.</div></div></div>
 </section>
 </main>
 <div id="tip"></div><div id="pop"></div>
+<div id="picker"><div class="mbox"><h4 id="pkT"></h4><div class="note" style="margin:0">Tick to show. Drag or use the arrows to reorder. Saved in this browser.</div><ul id="pkL"></ul>
+  <div class="pbar"><button id="pkAll">All</button><button id="pkNone">None</button><button id="pkDef">Default</button><span style="flex:1"></span><button id="pkDone" class="pl">Done</button></div></div></div>
 
 <script>
 const EMBED = /*__DATA__*/null;
@@ -136,51 +155,58 @@ const st = {tab:'overview', ses:0, shot:0, sort:{k:'k',d:1}};
 const WIN = {wb1:[1,'b'],wb05:[.5,'b'],wb025:[.25,'b'],wa025:[.25,'a'],wa05:[.5,'a'],wa1:[1,'a']};
 const METRICS=[
  {k:'score',l:'Mantis Score',u:'',better:'higher',src:'MantisX'},
- {k:'wb1',l:'Aim wobble, 1 s before shot',u:'mrad',better:'lower'},
- {k:'wb05',l:'Aim wobble, 0.5 s before shot',u:'mrad',better:'lower'},
- {k:'wb025',l:'Aim wobble, 0.25 s before shot',u:'mrad',better:'lower'},
- {k:'wthru',l:'Aim wobble through shot (−0.25 to +0.25 s)',u:'mrad',better:'lower'},
- {k:'wa025',l:'Aim wobble, 0.25 s after shot',u:'mrad',better:'lower'},
- {k:'wa05',l:'Aim wobble, 0.5 s after shot',u:'mrad',better:'lower'},
- {k:'wa1',l:'Aim wobble, 1 s after shot',u:'mrad',better:'lower'},
- {k:'path',l:'Aim path length, 1 s before shot',u:'mrad',better:'lower'},
+ {k:'wb1',l:'Aim wobble 1s before',u:'mrad',better:'lower'},
+ {k:'wb05',l:'Aim wobble 0.5s before',u:'mrad',better:'lower'},
+ {k:'wb025',l:'Aim wobble 0.25s before',u:'mrad',better:'lower'},
+ {k:'wthru',l:'Aim wobble through shot ±0.25s',u:'mrad',better:'lower'},
+ {k:'wa025',l:'Aim wobble 0.25s after',u:'mrad',better:'lower'},
+ {k:'wa05',l:'Aim wobble 0.5s after',u:'mrad',better:'lower'},
+ {k:'wa1',l:'Aim wobble 1s after',u:'mrad',better:'lower'},
+ {k:'path',l:'Aim path length 1s before',u:'mrad',better:'lower'},
  {k:'speedAt',l:'Aim speed at shot',u:'mrad/s',better:'lower'},
- {k:'rec',l:'Aim displacement, 0.3 s after shot',u:'mrad',better:'lower'},
- {k:'pulld',l:'Drift from MantisX pull marker to shot',u:'mrad',better:'lower'},
+ {k:'rec',l:'Aim displacement 0.3s after',u:'mrad',better:'lower'},
+ {k:'pulld',l:'Dist. over Mantis trigger pull',u:'mrad',better:'lower'},
  {k:'hold',l:'Trigger hold time',u:'s',src:'MantisX'},
  {k:'pull',l:'Trigger pull time',u:'s',src:'MantisX'},
  {k:'split',l:'Split time',u:'s',src:'MantisX'},
  {k:'angle',l:'Break angle',u:'°',src:'MantisX'},
  {k:'apitch',l:'Absolute pitch at shot',u:'°',src:'MantisX'},
- {k:'aroll',l:'Absolute roll (cant) at shot',u:'°',src:'MantisX'}];
+ {k:'aroll',l:'Roll (canting) at shot',u:'°',src:'MantisX'}];
 METRICS.forEach(m=>{m.src=m.src||'Calculated here';m.ub=m.u;Object.defineProperty(m,'u',{get(){return m.ub?m.ub.replace('mrad',UNIT):m.ub}})});
 const mdef=k=>METRICS.find(m=>m.k===k);
 const lab=m=>m.l+(m.u?' ('+m.u+')':'');
-const wob="Aim wobble is the RMS distance (in milliradians) of the aim point from its own average position inside the time window. It is computed here from the raw pitch and yaw traces.";
-const calc=" It is computed here from the raw pitch and yaw traces.", mx=" Taken as-is from MantisX.";
-const INFO={
- score:{n:'Mantis Score',w:'The 0–100 score MantisX assigns to each shot.'+mx},
- wb1:{n:'Aim wobble, 1 s before shot',w:wob},
- wb05:{n:'Aim wobble, 0.5 s before shot',w:wob},
- wb025:{n:'Aim wobble, 0.25 s before shot',w:wob},
- wthru:{n:'Aim wobble through shot',w:wob},
- wa025:{n:'Aim wobble, 0.25 s after shot',w:wob},
- wa05:{n:'Aim wobble, 0.5 s after shot',w:wob},
- wa1:{n:'Aim wobble, 1 s after shot',w:wob},
- path:{n:'Aim path length, 1 s before shot',w:'Total distance the aim point travelled in the 1 s before the shot, in milliradians.'+calc},
- speedAt:{n:'Aim speed at shot',w:'Speed of the aim point at the moment of the shot, in milliradians per second.'+calc},
- rec:{n:'Aim displacement, 0.3 s after shot',w:'Largest distance the aim point reaches from its position at the shot within the next 0.3 s, in milliradians.'+calc},
- pulld:{n:'Drift from MantisX pull marker to shot',w:"Distance the aim point moved between MantisX's trigger-pull marker and the shot, in milliradians."+calc},
- hold:{n:'Trigger hold time',w:'Trigger hold time in seconds.'+mx},
- pull:{n:'Trigger pull time',w:'Duration of the trigger pull in seconds.'+mx},
- split:{n:'Split time',w:'Time since the previous shot in seconds, 0.00 for the first shot.'+mx},
- angle:{n:'Break angle',w:'Direction (0–360°) of the movement at the break of the shot.'+mx},
- apitch:{n:'Absolute pitch at shot',w:'Barrel elevation relative to level at the shot, in degrees.'+mx},
- aroll:{n:'Absolute roll (cant) at shot',w:'Rotation of the gun about the barrel axis at the shot, in degrees.'+mx},
- call:{n:'Mantis Call',w:'The text diagnosis MantisX gives each shot, such as "GREAT SHOT".'+mx}
-};
-const uf=s=>s.replace(/milliradians/g,UNIT==='mrad'?'milliradians':'MOA (minutes of angle)').replace(/\bmrad\b/g,UNIT);
-function popHTML(k){const i=INFO[k];if(!i)return '';return `<h4>${i.n}</h4><p>${uf(i.w)}</p>`}
+const DEC={angle:1,apitch:1,aroll:1,speedAt:1};const dec=k=>DEC[k]??2;
+const CALC=' Calculated from raw pitch and yaw traces.', MX=' Taken as-is from MantisX.';
+const WOB='RMS distance in {U} of the aim point from its own average position inside the time window.'+CALC;
+const INFO={score:'The 0–100 score MantisX assigns to each shot.'+MX,
+ wb1:WOB+' Window: the 1 s before the shot.',wb05:WOB+' Window: the 0.5 s before the shot.',wb025:WOB+' Window: the 0.25 s before the shot.',
+ wthru:WOB+' Window: 0.25 s before to 0.25 s after the shot.',wa025:WOB+' Window: the 0.25 s after the shot.',wa05:WOB+' Window: the 0.5 s after the shot.',wa1:WOB+' Window: the 1 s after the shot.',
+ path:'Total distance in {U} the aim point travelled in the 1 s before the shot.'+CALC,
+ speedAt:'Speed in {U}/s of the aim point at the shot, measured from 0.02 s before to 0.02 s after the shot.'+CALC,
+ rec:'Largest distance in {U} the aim point reaches from its position at the shot within the next 0.3 s.'+CALC,
+ pulld:"Distance in {U} the aim point moved from MantisX's trigger-pull marker to the shot."+CALC,
+ hold:'Trigger hold time in seconds.'+MX, pull:'Duration of the trigger pull in seconds.'+MX,
+ split:'Time since the previous shot in seconds, 0.00 for the first shot.'+MX,
+ angle:'Direction (0–360°) of the movement at the break of the shot.'+MX,
+ apitch:'Barrel elevation relative to level at the shot, in degrees.'+MX,
+ aroll:'Rotation of the gun about the barrel axis at the shot, in degrees.'+MX,
+ call:'The text diagnosis MantisX gives each shot, such as "GREAT SHOT".'+MX};
+function popHTML(k){const w=INFO[k];if(!w)return '';const m=mdef(k);return `<h4>${m?lab(m):'Mantis Call'}</h4><p>${w.replace(/\{U\}/g,UNIT)}</p>`}
+
+/* ---------- user-selectable lists (saved in this browser) ---------- */
+const PREF_KEY='mantisAnalyzer.prefs.v1';
+let PREFS={};try{PREFS=JSON.parse(localStorage.getItem(PREF_KEY)||'{}')||{}}catch(e){PREFS={}}
+const savePrefs=()=>{try{localStorage.setItem(PREF_KEY,JSON.stringify(PREFS))}catch(e){}};
+const KSPEC={n_ses:['Sessions',()=>SES.length],n_shots:['Shots',()=>ALL.length],
+ score_best:['Best Mantis Score',()=>fx(Math.max(...ALL.map(s=>s.score)),2),'score'],score_worst:['Worst Mantis Score',()=>fx(Math.min(...ALL.map(s=>s.score)),2),'score']};
+const MK=()=>METRICS.map(m=>m.k), SHOTK=()=>['score','call'].concat(MK().filter(k=>k!=='score'));
+const nmK=k=>k==='call'?'Mantis Call':lab(mdef(k));
+const LISTS={
+ kpi:{t:'Overview tiles',all:()=>Object.keys(KSPEC).concat(MK()),def:['n_ses','n_shots','score','score_best','score_worst','pull','wb05'],nm:k=>KSPEC[k]?KSPEC[k][0]:nmK(k)+' — mean'},
+ tbl:{t:'Session table columns',all:SHOTK,def:['score','call','angle','hold','pull','wb1','wb05','wb025','wthru','wa025','wa05','wa1','path','speedAt','rec','pulld'],nm:nmK},
+ tile:{t:'Shot view metrics',all:SHOTK,def:SHOTK(),nm:nmK}};
+function getList(id){const L=LISTS[id],all=L.all();const v=Array.isArray(PREFS[id])?PREFS[id]:L.def;return v.filter(k=>all.includes(k))}
+const tileH=(k,v,l)=>`<div ${k?`data-info="${k}"`:''}><b>${v}</b><span>${l}</span></div>`;
 
 /* ---------- data ---------- */
 function ingest(obj){
@@ -215,7 +241,7 @@ function metricsOf(sh){
   return out;
 }
 function rebuild(keep){
-  SES=[...store.values()].filter(s=>!s.deleted).sort((a,b)=>a.time_stamp-b.time_stamp);
+  store.forEach(s=>s.auto=null);SES=[...store.values()].filter(s=>!s.deleted).sort((a,b)=>a.time_stamp-b.time_stamp);
   ALL=[]; let g=0;
   SES.forEach((s,si)=>{
     s.shots=s.shots.filter(x=>!x.deleted);
@@ -269,16 +295,16 @@ class Chart{
     cv.addEventListener('dblclick',()=>{if(!this.o.zoom)return;this.o.vx&&this.o.vx.set(null);this.o.vy&&this.o.vy.set(null);this.o.onview&&this.o.onview()});}
   near(e){const r=this.cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=14*14;
     for(const p of this.pts){const d=(p.px-x)**2+(p.py-y)**2;if(d<bd){bd=d;best=p}} return best;}
-  wheel(e){const o=this.o;if(!o.zoom||!this.R)return;e.preventDefault();
-    const r=this.cv.getBoundingClientRect(),[L,T,pw,ph]=this.box,mx=this.R.x0+(e.clientX-r.left-L)/pw*(this.R.x1-this.R.x0),my=this.R.y0+(1-(e.clientY-r.top-T)/ph)*(this.R.y1-this.R.y0);
+  wheel(e){const o=this.o;if(!o.zoom||!this.R)return;
+    const r=this.cv.getBoundingClientRect(),[L,T,pw,ph]=this.box,ex=e.clientX-r.left,ey=e.clientY-r.top;if(ex<L||ex>L+pw||ey<T||ey>T+ph)return;e.preventDefault();const mx=this.R.x0+(e.clientX-r.left-L)/pw*(this.R.x1-this.R.x0),my=this.R.y0+(1-(e.clientY-r.top-T)/ph)*(this.R.y1-this.R.y0);
     const f=e.deltaY<0?0.8:1.25, z=(a,b,c)=>[c-(c-a)*f,c+(b-c)*f];
     const doX=o.zoom==='xy'||!e.shiftKey, doY=o.zoom==='xy'||e.shiftKey;
-    if(doX&&o.vx){let [a,b]=z(this.R.x0,this.R.x1,mx);const full=o.x;if(o.zoom==='x'&&(b-a)>=(full[1]-full[0])*0.999)o.vx.set(null);else{if(o.zoom==='x'){const w=b-a;if(a<full[0]){a=full[0];b=a+w}if(b>full[1]){b=full[1];a=b-w}}o.vx.set([a,b])}}
+    if(doX&&o.vx){let [a,b]=z(this.R.x0,this.R.x1,mx);const full=o.x;if(o.zoom==='x'&&(b-a)>=(full[1]-full[0])*0.999)o.vx.set([full[0],full[1]]);else{if(o.zoom==='x'){const w=b-a;if(a<full[0]){a=full[0];b=a+w}if(b>full[1]){b=full[1];a=b-w}}o.vx.set([a,b])}}
     if(doY&&o.vy){const [a,b]=z(this.R.y0,this.R.y1,my);o.vy.set([a,b])}
     o.onview&&o.onview();}
   dragMove(e){const d=this.drag,o=this.o,[L,T,pw,ph]=this.box;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(Math.abs(dx)+Math.abs(dy)>3)d.moved=true;if(!d.moved)return;
     const sx=(d.R.x1-d.R.x0)/pw,sy=(d.R.y1-d.R.y0)/ph;
-    if(o.vx&&(o.zoom==='xy'||o.vx.get())){let a=d.R.x0-dx*sx,b=d.R.x1-dx*sx;if(o.zoom==='x'){const w=b-a,full=o.x;if(a<full[0]){a=full[0];b=a+w}if(b>full[1]){b=full[1];a=b-w}}o.vx.set([a,b])}
+    if(o.vx&&(o.zoom==='xy'||o.vx.get()||o.xdef)){let a=d.R.x0-dx*sx,b=d.R.x1-dx*sx;if(o.zoom==='x'){const w=b-a,full=o.x;if(a<full[0]){a=full[0];b=a+w}if(b>full[1]){b=full[1];a=b-w}}o.vx.set([a,b])}
     if(o.vy&&(o.zoom==='xy'||o.vy.get())){o.vy.set([d.R.y0+dy*sy,d.R.y1+dy*sy])}
     tip.style.display='none';o.onview&&o.onview();}
   plot(o){
@@ -287,7 +313,7 @@ class Chart{
     const W=r.width,H=cv.clientHeight; cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
     const c=this.c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
     const L=54,R=12,T=10,B=36, pw=W-L-R, ph=H-T-B;
-    let [x0,x1]=(o.vx&&o.vx.get())||o.x,[y0,y1]=(o.vy&&o.vy.get())||o.y;
+    let [x0,x1]=(o.vx&&o.vx.get())||o.xdef||o.x,[y0,y1]=(o.vy&&o.vy.get())||o.y;
     if(o.equal){const s=Math.max((x1-x0)/pw,(y1-y0)/ph),cx=(x0+x1)/2,cy=(y0+y1)/2;x0=cx-s*pw/2;x1=cx+s*pw/2;y0=cy-s*ph/2;y1=cy+s*ph/2}
     this.R={x0,x1,y0,y1};
     this.sx=v=>L+(v-x0)/(x1-x0)*pw; this.sy=v=>T+ph-(v-y0)/(y1-y0)*ph; this.box=[L,T,pw,ph];
@@ -327,7 +353,7 @@ document.addEventListener('mouseout',e=>{const el=e.target.closest&&e.target.clo
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest(INF);
   if(el&&pinnedEl!==el){pinnedEl=el;showPop(infoKey(el),e);pop.style.borderWidth='2px'}
   else{pinnedEl=null;pop.style.borderWidth='1px';if(!el)pop.style.display='none'}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){pinnedEl=null;pop.style.display='none'}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){pinnedEl=null;pop.style.display='none';$('#picker').style.display='none'}});
 
 /* ---------- players ---------- */
 function playerHTML(pre){return `<div class="pbar"><button class="pl" id="${pre}Play">▶ Play</button><button id="${pre}Rst" title="Back to full trace">⏮ Reset</button>
@@ -349,8 +375,8 @@ function mkPlayer(pre,range,render,readout){
 }
 
 /* ---------- view state ---------- */
-const SV={t:null,py:null,yy:null,xy:{x:null,y:null},others:true};
-const HV={t:null,y1:null,y2:null,xy:{x:null,y:null}};
+const SV={t:null,py:null,yy:null,xy:{x:null,y:null},others:true,full:false};
+const HV={t:null,y1:null,y2:null,xy:{x:null,y:null},full:false};
 let SP,HP;
 const sessRange=s=>{let a=Infinity,b=-Infinity;s.S.forEach(x=>{a=Math.min(a,x.t[0]);b=Math.max(b,x.t[x.n-1])});return [a,b]};
 function readoutFor(x){return t=>{const i=Math.max(0,Math.min(x.n-1,Math.round(t/x.dt+x.si)));return `t=${t.toFixed(2)} s  pitch ${fx(x.rp[i],1)}  yaw ${fx(x.ry[i],1)} ${UNIT}`}}
@@ -370,19 +396,19 @@ function renderAll(){
   if(st.tab==='session')renderSession();
   if(st.tab==='shot')renderShot();
 }
-$('#units').addEventListener('click',e=>{const u=e.target.dataset.u;if(!u||u===UNIT)return;pauseAll();UNIT=u;
-  document.querySelectorAll('#units button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));document.querySelectorAll('.un').forEach(el=>el.textContent=u);rebuild(true)});
+$('#units').addEventListener('click',e=>{const u=e.target.dataset.u;if(!u||u===UNIT)return;pauseAll();UNIT=u;PREFS.unit=u;savePrefs();applyUnitUI();rebuild(true)});
+function applyUnitUI(){document.querySelectorAll('#units button').forEach(b=>b.classList.toggle('on',b.dataset.u===UNIT));document.querySelectorAll('.un').forEach(el=>el.textContent=UNIT)}
 $('#tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;go(t)});
 function go(t){pauseAll();st.tab=t;document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));renderAll()}
 ['trendM','trendX','scX','scY'].forEach(id=>$('#'+id).addEventListener('change',renderOverview));
-function setSession(i){pauseAll();st.ses=i;st.shot=0;SV.t=HV.t=null;SP.t=HP.t=null;$('#sesSel').value=$('#sesSel2').value=i;renderAll()}
+function setSession(i){pauseAll();st.ses=i;st.shot=0;SV.t=HV.t=null;SV.full=HV.full=false;SV.py=SV.yy=null;SV.xy.x=SV.xy.y=null;SP.t=HP.t=null;$('#sesSel').value=$('#sesSel2').value=i;renderAll()}
 ['sesSel','sesSel2'].forEach(id=>$('#'+id).addEventListener('change',e=>setSession(+e.target.value)));
-function setShot(k){pauseAll();st.shot=k;SP.t=HP.t=null;HV.t=null;renderAll()}
+function setShot(k){pauseAll();st.shot=k;SP.t=HP.t=null;HV.t=null;HV.full=false;HV.y1=HV.y2=null;HV.xy.x=HV.xy.y=null;renderAll()}
 $('#prev').onclick=()=>setShot(Math.max(0,st.shot-1));
 $('#next').onclick=()=>setShot(Math.min(SES[st.ses].S.length-1,st.shot+1));
 document.addEventListener('keydown',e=>{if(/SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
-  if(st.tab==='shot'&&e.key==='ArrowLeft')$('#prev').click();if(st.tab==='shot'&&e.key==='ArrowRight')$('#next').click();
+  if(/shot|session/.test(st.tab)&&e.key==='ArrowLeft')$('#prev').click();if(/shot|session/.test(st.tab)&&e.key==='ArrowRight')$('#next').click();
   if(e.key===' '&&(st.tab==='session'||st.tab==='shot')){e.preventDefault();const P=st.tab==='session'?SP:HP;P.playing?P.pause():P.play()}});
 window.addEventListener('resize',()=>renderAll());
 function openShot(s){pauseAll();st.ses=s.si_;st.shot=s.k;SP.t=HP.t=null;HV.t=null;$('#sesSel').value=$('#sesSel2').value=st.ses;go('shot')}
@@ -396,10 +422,7 @@ function trendText(mk){const md=mdef(mk),means=SES.map(s=>mean(fin(s.S.map(x=>x[
   let verdict='';if(md.better&&Number.isFinite(pc)){const imp=md.better==='lower'?ch<0:ch>0;verdict=Math.abs(pc)<2?' · little change':(imp?' · improving':' · getting worse')+` (${md.better} is better)`}
   return `First session mean ${fx(f,3)} → last ${fx(l,3)} ${md.u} (${ch>=0?'+':''}${fx(ch,3)}, ${fx(pc,1)}%)`+(lr?` · linear trend ${lr.b>=0?'+':''}${fx(lr.b,4)} ${md.u} per session over ${idx.length} sessions`:'')+verdict}
 function renderOverview(){
-  const sc=ALL.map(s=>s.score);
-  const K=[['Sessions',SES.length],['Shots',ALL.length],['Mean Mantis Score',fx(mean(sc),2),'score'],['Best Mantis Score',fx(Math.max(...sc),2),'score'],['Worst Mantis Score',fx(Math.min(...sc),2),'score'],
-    ['Mean trigger pull time',fx(mean(fin(ALL.map(s=>s.pull))),3)+' s','pull'],['Mean aim wobble, 0.5 s before shot',fx(mean(fin(ALL.map(s=>s.wb05))),2)+' '+UNIT,'wb05']];
-  $('#kpis').innerHTML=K.map(([a,b,k])=>`<div class="kpi" ${k?`data-info="${k}"`:''}><b>${b}</b><span>${a}</span></div>`).join('');
+  $('#kpis').innerHTML=getList('kpi').map(k=>{if(KSPEC[k]){const [l,f,ik]=KSPEC[k];return tileH(ik,f(),l)}return tileH(k,fx(mean(fin(ALL.map(s=>s[k]))),mdef(k).ub==='s'?3:dec(k)),lab(mdef(k)))}).join('');
   const mk=$('#trendM').value,md=mdef(mk),mode=$('#trendX').value, yl=lab(md);
   let xr,xticks,xfmt,xl;
   if(mode==='shot'){xr=[-1,ALL.length];xticks=niceTicks(0,ALL.length-1,10);xl='Shot number (chronological)'}
@@ -437,14 +460,14 @@ function renderOverview(){
     draw(ch){pts.forEach(s=>{ch.dot(xv(s),s[yk],4,css('--acc2'),.75);ch.pts.push({x:xv(s),y:s[yk],tip:`${fmtDT(s.ses.date)} · shot ${s.k+1}\n${xd.l}: ${xT?fmtDT(s.ses.date):fx(s[xk],3)}\n${yd.l}: ${fx(s[yk],3)}`,click:()=>openShot(s)})});
       if(xT){const sm=SES.map(s=>({x:s.ts,y:mean(fin(s.S.map(q=>q[yk])))})).filter(q=>Number.isFinite(q.y));ch.line(sm.map(q=>q.x),sm.map(q=>q.y),css('--acc'),2,.9);sm.forEach(q=>ch.dot(q.x,q.y,5.5,css('--acc')));
         if(lr2)ch.line([sx[0],sx[1]],[lr2.a+lr2.b*sx[0],lr2.a+lr2.b*sx[1]],css('--fg'),1.6,.8,[6,4])}}});
-  $('#sesTbl').innerHTML='<thead><tr><th>Date</th><th>Drill</th><th>Shots</th><th>Mantis Score</th><th>Best Mantis Score</th><th>Wobble 0.5 s before ('+UNIT+')</th><th>Wobble through shot ('+UNIT+')</th><th>Trigger pull (s)</th><th>Trigger hold (s)</th><th>Time</th></tr></thead><tbody>'+
+  $('#sesTbl').innerHTML='<thead><tr><th>Date</th><th>Drill</th><th>Shots</th><th>Mantis Score</th><th>Best Mantis Score</th><th>'+lab(mdef('wb05'))+'</th><th>'+lab(mdef('wthru'))+'</th><th>Trigger pull (s)</th><th>Trigger hold (s)</th><th>Time</th></tr></thead><tbody>'+
     SES.map((s,i)=>`<tr data-i="${i}"><td>${fmtDT(s.date)}</td><td>${s.drill_name}</td><td>${s.S.length}</td><td>${fx(s.mean,2)}</td><td>${fx(Math.max(...s.S.map(x=>x.score)),2)}</td><td>${fx(mean(fin(s.S.map(x=>x.wb05))),2)}</td><td>${fx(mean(fin(s.S.map(x=>x.wthru))),2)}</td><td>${fx(mean(fin(s.S.map(x=>x.pull))),3)}</td><td>${fx(mean(fin(s.S.map(x=>x.hold))),3)}</td><td>${s.time_display||''}</td></tr>`).join('')+'</tbody>';
   document.querySelectorAll('#sesTbl tbody tr').forEach(tr=>tr.onclick=()=>{setSession(+tr.dataset.i);go('session')});
 }
 
 /* ---------- shared trace drawing ---------- */
 function inWin(x,win){const idx=[];for(let i=0;i<x.n;i++)if(x.t[i]>=win[0]-1e-9&&x.t[i]<=win[1]+1e-9)idx.push(i);return idx}
-const tcol=t=>t<=-1+1e-9?'#2da44e':t<=1e-9?'#e0a100':'#d1242f';
+const tcol=t=>t<=-1+1e-9?'#2da44e':t<=1e-9?'#f5d000':'#a33a2b';
 function drawTrace(ch,x,win,pt,col,w,grad,al=1){
   const idx=inWin(x,win),c=ch.c;if(idx.length<2)return;
   const upto=pt==null?idx.length:idx.filter(i=>x.t[i]<=pt).length;
@@ -453,38 +476,56 @@ function drawTrace(ch,x,win,pt,col,w,grad,al=1){
   seg(1,upto,1); if(pt!=null){seg(upto,idx.length,.18);
     if(upto>0){const i=idx[Math.min(upto,idx.length)-1];ch.dot(x.ry[i],x.rp[i],6,css('--acc2'));ch.dot(x.ry[i],x.rp[i],9,css('--fg'),1,true)}}
 }
-function winExtent(list,win){const xs=[],ys=[];list.forEach(x=>inWin(x,win).forEach(i=>{xs.push(x.ry[i]);ys.push(x.rp[i])}));return [extent(xs.concat([0]),.08),extent(ys.concat([0]),.08)]}
+/* Auto zoom: for each shot find the steady stretch around the shot (aim stays within a threshold of where it was at the shot).
+   Threshold = 4 x the session's typical max excursion in the last 0.5 s (min 3 mrad). Big swings at the start (settling) and end (lowering) fall outside it. */
+const quant=(a,p)=>{const v=a.filter(Number.isFinite).sort((x,y)=>x-y);return v.length?v[Math.min(v.length-1,Math.max(0,Math.round(p*(v.length-1))))]:NaN};
+function autoS(s){
+  if(s.auto&&s.auto.u===UNIT)return s.auto;
+  const K=UNIT==='mrad'?1:3.4377468,r=(x,i)=>Math.hypot(x.rp[i],x.ry[i]);
+  const refs=s.S.map(x=>{let m=0;for(let i=Math.max(0,x.si-Math.round(.5/x.dt));i<=x.si;i++)m=Math.max(m,r(x,i));return m});
+  const T=Math.max(4*median(refs),3*K);
+  s.S.forEach(x=>{let i=x.si;while(i>0&&r(x,i-1)<=T)i--;let j=x.si;while(j<x.n-1&&r(x,j+1)<=T)j++;x.calm=[i,j]});
+  const [T0,T1]=sessRange(s);let a=quant(s.S.map(x=>x.t[x.calm[0]]),.1),b=quant(s.S.map(x=>x.t[x.calm[1]]),.9);
+  a=Math.min(a,Math.max(T0,-.5));b=Math.max(b,Math.min(T1,.25));
+  return s.auto={u:UNIT,win:[a,b]};
+}
+const calmOK=(x,i,full)=>full||(i>=x.calm[0]&&i<=x.calm[1]);
+function winExtent(list,win,full){const xs=[],ys=[];list.forEach(x=>inWin(x,win).forEach(i=>{if(calmOK(x,i,full)){xs.push(x.ry[i]);ys.push(x.rp[i])}}));return [extent(xs.concat([0]),.08),extent(ys.concat([0]),.08)]}
 
 /* ---------- Session ---------- */
-function renderSession(){renderSessionCharts();renderSessionTable()}
+function renderSession(){autoS(SES[st.ses]);renderShotBtns();renderSessionCharts();renderSessionTable()}
+function renderShotBtns(){const s=SES[st.ses],box=$('#shotBtns'),w=box.clientWidth||900,per=w>=880?20:10,pg=per*2,n=s.S.length;let h='';
+  for(let p=0;p<n;p+=pg){h+=`<div class="sbpage" style="grid-template-columns:repeat(${Math.min(per,n)},40px)">`;
+    for(let k=p;k<Math.min(n,p+pg);k++){const x=s.S[k];h+=`<button data-k="${k}" class="${k===st.shot?'on':''}" title="Shot ${k+1} · Mantis Score ${fx(x.score,1)}${x.problem?' · '+x.problem:''}">${k+1}</button>`}h+='</div>'}
+  box.innerHTML=h;box.querySelectorAll('button').forEach(b=>b.onclick=()=>setShot(+b.dataset.k));
+  const on=box.querySelector('button.on');if(on)box.scrollLeft=on.parentElement.offsetLeft}
 function renderSessionCharts(){
-  const s=SES[st.ses],sel=s.S[st.shot],[T0,T1]=sessRange(s),win=SV.t||[T0,T1],pt=SP.t;
+  const s=SES[st.ses],sel=s.S[st.shot],[T0,T1]=sessRange(s),aw=autoS(s).win,win=SV.t||aw,pt=SP.t,full=SV.full;
   const twA=$('#twA'),twB=$('#twB');[twA,twB].forEach(e=>{e.min=T0;e.max=T1});twA.value=win[0];twB.value=win[1];$('#twRead').textContent=`${win[0].toFixed(2)} s → ${win[1].toFixed(2)} s`;
   const vis=SV.others?s.S:[sel];
   const tchart=(id,key,name,vy)=>{
-    const ys=[];vis.forEach(x=>inWin(x,win).forEach(i=>ys.push(x[key][i])));
+    const ys=[];vis.forEach(x=>inWin(x,win).forEach(i=>{if(calmOK(x,i,full))ys.push(x[key][i])}));
     const mu=sel.t.map((_,i)=>mean(s.S.map(x=>x[key][i])));
-    chart(id).plot({x:[T0,T1],y:extent(ys),zoom:'x',vx:acc(SV,'t'),vy:acc(SV,vy),onview:()=>renderSessionCharts(),xl:'Time relative to shot (s)',yl:name+' ('+UNIT+')',
+    chart(id).plot({x:[T0,T1],xdef:aw,y:extent(ys),zoom:'x',vx:acc(SV,'t'),vy:acc(SV,vy),onview:()=>renderSessionCharts(),xl:'Time relative to shot (s)',yl:name+' ('+UNIT+')',
       draw(ch){if(SV.others){s.S.forEach((x,k)=>{if(k!==st.shot)ch.line(x.t,x[key],css('--mut'),1,.45)});ch.line(sel.t,mu,css('--acc2'),2.5)}
         ch.line(sel.t,sel[key],css('--acc'),2);ch.hline(0,css('--line'));
         ch.vline(0,css('--fg'),[4,4],'shot');ch.vline(sel.t[Math.min(sel.raw.pull_index,sel.n-1)],css('--mut'),[2,4],'pull mkr',true);
         if(pt!=null){ch.vline(pt,css('--acc'),[],null);const i=Math.max(0,Math.min(sel.n-1,Math.round(pt/sel.dt+sel.si)));ch.dot(pt,sel[key][i],5,css('--acc'))}
         sel.t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:sel[key][i],tip:`shot ${sel.k+1}  t=${tt.toFixed(2)} s\n${name} ${fx(sel[key][i],2)} ${UNIT}`})})}});};
   tchart('cP','rp','Pitch','py');tchart('cY','ry','Yaw','yy');
-  const [ex,ey]=winExtent(vis,win);
+  const [ex,ey]=winExtent(vis,win,full);
   chart('cXYs').plot({x:ex,y:ey,equal:true,zoom:'xy',vx:acc(SV.xy,'x'),vy:acc(SV.xy,'y'),onview:()=>renderSessionCharts(),xl:'Yaw ('+UNIT+')',yl:'Pitch ('+UNIT+')',
-    draw(ch){if(SV.others)s.S.forEach((x,k)=>{if(k!==st.shot)drawTrace(ch,x,win,null,null,1,false,.4)});
+    draw(ch){if(SV.others)s.S.forEach((x,k)=>{if(k!==st.shot)drawTrace(ch,x,win,null,null,1,false,.8)});
       ch.hline(0,css('--line'));ch.vline(0,css('--line'),[4,4]);
-      drawTrace(ch,sel,win,pt,css('--acc'),2.4,false);ch.dot(0,0,6,css('--fg'),1,true);
+      drawTrace(ch,sel,win,pt,null,2.6,false);ch.dot(0,0,6,css('--fg'),1,true);
       s.S.forEach(x=>{const i0=inWin(x,win)[0];if(i0!=null)ch.pts.push({x:x.ry[i0],y:x.rp[i0],tip:`shot ${x.k+1}: start of path · click to select\nMantis Score ${fx(x.score)}`,click:()=>setShot(x.k)})})}});
   SP.sync();
 }
+const colDef=k=>k==='call'?['problem','Mantis Call',x=>x.problem||'–','call']:[k,lab(mdef(k)),x=>fx(x[k],dec(k)),k];
 function renderSessionTable(){
-  const s=SES[st.ses];
-  const cols=[['k','#',x=>x.k+1],['score','Mantis Score',x=>fx(x.score)],['problem','Mantis Call',x=>x.problem],['angle','Angle °',x=>fx(x.angle,0)],['hold','Trigger hold (s)',x=>fx(x.hold,2)],['pull','Trigger pull (s)',x=>fx(x.pull,2)]]
-    .concat(['wb1','wb05','wb025','wthru','wa025','wa05','wa1','path','speedAt','rec','pulld'].map(k=>[k,mdef(k).l.replace('Aim wobble, ','Wobble ').replace('Aim wobble through shot (−0.25 to +0.25 s)','Wobble through shot').replace('Aim path length, ','Path ').replace('Aim displacement, ','Displ. ').replace('Drift from MantisX pull marker to shot','Pull-marker drift')+' ('+mdef(k).u+')',x=>fx(x[k],k==='speedAt'?1:2)]));
+  const s=SES[st.ses],cols=[['k','#',x=>x.k+1,null]].concat(getList('tbl').map(colDef));
   const so=st.sort;const rows=[...s.S].sort((a,b)=>{const va=a[so.k],vb=b[so.k];if(typeof va==='string')return va.localeCompare(vb)*so.d;return ((Number.isFinite(va)?va:1e9)-(Number.isFinite(vb)?vb:1e9))*so.d});
-  $('#shotTbl').innerHTML='<thead><tr>'+cols.map(c=>{const ik=c[0]==='problem'?'call':c[0];return `<th data-k="${c[0]}" ${INFO[ik]?`data-info="${ik}"`:''}>${c[1]}</th>`}).join('')+'</tr></thead><tbody>'+
+  $('#shotTbl').innerHTML='<thead><tr>'+cols.map(c=>`<th data-k="${c[0]}" ${c[3]?`data-info="${c[3]}"`:''}>${c[1]}</th>`).join('')+'</tr></thead><tbody>'+
     rows.map(x=>`<tr data-k="${x.k}" class="${x.k===st.shot?'sel':''}">${cols.map(c=>`<td>${c[2](x)}</td>`).join('')}</tr>`).join('')+'</tbody>';
   document.querySelectorAll('#shotTbl th').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.k;st.sort=st.sort.k===k?{k,d:-st.sort.d}:{k,d:1};renderSessionTable()}));
   document.querySelectorAll('#shotTbl tbody tr').forEach(tr=>{tr.onclick=()=>setShot(+tr.dataset.k);tr.ondblclick=()=>openShot(s.S[+tr.dataset.k])});
@@ -492,26 +533,25 @@ function renderSessionTable(){
 
 /* ---------- Shot ---------- */
 function renderShot(){
-  const s=SES[st.ses],x=s.S[st.shot];
+  const s=SES[st.ses],x=s.S[st.shot];autoS(s);
   $('#shotLbl').textContent=`Shot ${x.k+1} of ${s.S.length} · Mantis Score ${fx(x.score,1)}`;
-  const tiles=METRICS.map(m=>[m.k,m.l.replace(/ \(.*\)$/,''),fx(x[m.k],m.u==='°'||m.k==='speedAt'?1:2)+(m.u?' '+m.u:'')]);
-  tiles.splice(1,0,['call','Mantis Call',x.problem||'–']);
-  $('#mgrid').innerHTML=tiles.map(([k,l,v])=>`<div data-info="${k}"><b>${v}</b><span>${l}</span></div>`).join('');
+  $('#mgrid').innerHTML=getList('tile').map(k=>k==='call'?tileH('call',x.problem||'–','Mantis Call'):tileH(k,fx(x[k],dec(k)),lab(mdef(k)))).join('');
   renderShotCharts();
 }
+function hWin(){const s=SES[st.ses],x=s.S[st.shot];autoS(s);const T0=x.t[0],T1=x.t[x.n-1];
+  return [Math.min(x.t[x.calm[0]],Math.max(T0,-.5)),Math.max(x.t[x.calm[1]],Math.min(T1,.25))]}
 function renderShotCharts(){
-  const s=SES[st.ses],x=s.S[st.shot],n=x.n,t=x.t,full=[t[0],t[n-1]],win=HV.t||full,pt=HP.t;
+  const s=SES[st.ses],x=s.S[st.shot];autoS(s);const n=x.n,t=x.t,full=[t[0],t[n-1]],aw=hWin(),win=HV.t||aw,pt=HP.t;
   const marks=ch=>{ch.vline(t[Math.min(x.raw.hold_index,n-1)],css('--mut'),[2,4],'hold mkr');ch.vline(t[Math.min(x.raw.pull_index,n-1)],css('--mut'),[2,4],'pull mkr',true);ch.vline(0,css('--fg'),[4,4],'shot');
     if(pt!=null)ch.vline(pt,css('--acc'),[],null)};
-  const ys=[];inWin(x,win).forEach(i=>{ys.push(x.rp[i],x.ry[i])});
-  chart('cTS').plot({x:full,y:extent(ys),zoom:'x',vx:acc(HV,'t'),vy:acc(HV,'y1'),onview:renderShotCharts,xl:'Time relative to shot (s)',yl:UNIT,
+  const ys=[],sy=[];inWin(x,win).forEach(i=>{if(calmOK(x,i,HV.full)){ys.push(x.rp[i],x.ry[i]);sy.push(x.speed[i])}});
+  chart('cTS').plot({x:full,xdef:aw,y:extent(ys),zoom:'x',vx:acc(HV,'t'),vy:acc(HV,'y1'),onview:renderShotCharts,xl:'Time relative to shot (s)',yl:UNIT,
     draw(ch){ch.hline(0,css('--line'));ch.line(t,x.rp,css('--acc2'),2);ch.line(t,x.ry,css('--ok'),2);marks(ch);
       if(pt!=null){const i=Math.max(0,Math.min(n-1,Math.round(pt/x.dt+x.si)));ch.dot(pt,x.rp[i],5,css('--acc2'));ch.dot(pt,x.ry[i],5,css('--ok'))}
       t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:x.rp[i],tip:`t=${tt.toFixed(2)} s\npitch ${fx(x.rp[i],1)}\nyaw ${fx(x.ry[i],1)} ${UNIT}`})})}});
-  const sy=[];inWin(x,win).forEach(i=>sy.push(x.speed[i]));
-  chart('cSp').plot({x:full,y:[0,extent(sy.concat([0]),.1)[1]],zoom:'x',vx:acc(HV,'t'),vy:acc(HV,'y2'),onview:renderShotCharts,xl:'Time relative to shot (s)',yl:UNIT+'/s',
+  chart('cSp').plot({x:full,xdef:aw,y:[0,(HV.full?Math.max(...sy,1):quant(sy,.98)||1)*1.15],zoom:'x',vx:acc(HV,'t'),vy:acc(HV,'y2'),onview:renderShotCharts,xl:'Time relative to shot (s)',yl:UNIT+'/s',
     draw(ch){ch.line(t,x.speed,css('--acc'),2);marks(ch);t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:x.speed[i],tip:`t=${tt.toFixed(2)} s\n${fx(x.speed[i],1)} ${UNIT}/s`})})}});
-  const [ex,ey]=winExtent([x],win);
+  const [ex,ey]=winExtent([x],win,HV.full);
   chart('cXY2').plot({x:ex,y:ey,equal:true,zoom:'xy',vx:acc(HV.xy,'x'),vy:acc(HV.xy,'y'),onview:renderShotCharts,xl:'Yaw ('+UNIT+')',yl:'Pitch ('+UNIT+')',
     draw(ch){ch.hline(0,css('--line'));ch.vline(0,css('--line'),[4,4]);drawTrace(ch,x,win,pt,null,2.6,true);ch.dot(0,0,7,css('--fg'),1,true);
       for(let i=0;i<n;i+=3)ch.pts.push({x:x.ry[i],y:x.rp[i],tip:`t=${t[i].toFixed(2)} s\nyaw ${fx(x.ry[i],1)} pitch ${fx(x.rp[i],1)} ${UNIT}`})}});
@@ -526,15 +566,38 @@ $('#csv').onclick=()=>{const head=['Session id','Session date','Shot no','Mantis
   const rows=[head.map(h=>'"'+h+'"').join(',')].concat(ALL.map(s=>[s.ses.pk,s.ses.date,s.k+1,'"'+s.problem+'"'].concat(METRICS.map(m=>Number.isFinite(s[m.k])?s[m.k]:'')).join(',')));
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='mantis-shot-metrics.csv';a.click()};
 
+/* ---------- metric picker ---------- */
+let PK=null,dragLi=null;
+function openPicker(id){const L=LISTS[id],sel=getList(id),rest=L.all().filter(k=>!sel.includes(k));PK=id;$('#pkT').textContent='Choose: '+L.t;
+  $('#pkL').innerHTML=sel.concat(rest).map(k=>`<li draggable="true" data-k="${k}"><span class="h">⠿</span><label><input type="checkbox" ${sel.includes(k)?'checked':''}> ${L.nm(k)}</label><button data-m="-1" title="Move up">▲</button><button data-m="1" title="Move down">▼</button></li>`).join('');
+  $('#picker').style.display='flex'}
+function commitPicker(){PREFS[PK]=[...document.querySelectorAll('#pkL li')].filter(li=>li.querySelector('input').checked).map(li=>li.dataset.k);savePrefs();renderAll()}
+$('#pkL').addEventListener('change',commitPicker);
+$('#pkL').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const li=b.closest('li'),ul=li.parentNode;
+  if(b.dataset.m==='-1'){if(li.previousElementSibling)ul.insertBefore(li,li.previousElementSibling)}else if(li.nextElementSibling)ul.insertBefore(li.nextElementSibling,li);commitPicker()});
+$('#pkL').addEventListener('dragstart',e=>{dragLi=e.target.closest('li');if(!dragLi)return;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','');dragLi.classList.add('drag')});
+$('#pkL').addEventListener('dragover',e=>{e.preventDefault();const li=e.target.closest('li');if(!li||!dragLi||li===dragLi)return;const r=li.getBoundingClientRect();li.parentNode.insertBefore(dragLi,e.clientY<r.top+r.height/2?li:li.nextElementSibling)});
+$('#pkL').addEventListener('drop',e=>e.preventDefault());
+$('#pkL').addEventListener('dragend',()=>{if(!dragLi)return;dragLi.classList.remove('drag');dragLi=null;commitPicker()});
+$('#pkAll').onclick=()=>{document.querySelectorAll('#pkL input').forEach(c=>c.checked=true);commitPicker()};
+$('#pkNone').onclick=()=>{document.querySelectorAll('#pkL input').forEach(c=>c.checked=false);commitPicker()};
+$('#pkDef').onclick=()=>{delete PREFS[PK];savePrefs();openPicker(PK);renderAll()};
+$('#pkDone').onclick=()=>$('#picker').style.display='none';
+$('#picker').addEventListener('click',e=>{if(e.target.id==='picker')$('#picker').style.display='none'});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pick');if(b){e.stopPropagation();openPicker(b.dataset.list)}});
+
 /* ---------- init ---------- */
+if(PREFS.unit==='MOA'){UNIT='MOA'}applyUnitUI();
 $('#sPlayer').innerHTML=playerHTML('s');$('#hPlayer').innerHTML=playerHTML('h');
-SP=mkPlayer('s',()=>SV.t||sessRange(SES[st.ses]),renderSessionCharts,t=>readoutFor(SES[st.ses].S[st.shot])(t));
-HP=mkPlayer('h',()=>{const x=SES[st.ses].S[st.shot];return HV.t||[x.t[0],x.t[x.n-1]]},renderShotCharts,t=>readoutFor(SES[st.ses].S[st.shot])(t));
-const twSet=()=>{let a=+$('#twA').value,b=+$('#twB').value;if(b-a<.05){if(document.activeElement===$('#twA'))a=b-.05;else b=a+.05}const [T0,T1]=sessRange(SES[st.ses]);SV.t=(a<=T0+1e-6&&b>=T1-1e-6)?null:[a,b];renderSessionCharts()};
+SP=mkPlayer('s',()=>SV.t||autoS(SES[st.ses]).win,renderSessionCharts,t=>readoutFor(SES[st.ses].S[st.shot])(t));
+HP=mkPlayer('h',()=>HV.t||hWin(),renderShotCharts,t=>readoutFor(SES[st.ses].S[st.shot])(t));
+const twSet=()=>{let a=+$('#twA').value,b=+$('#twB').value;if(b-a<.05){if(document.activeElement===$('#twA'))a=b-.05;else b=a+.05}SV.t=[a,b];renderSessionCharts()};
 $('#twA').oninput=twSet;$('#twB').oninput=twSet;
 $('#sOthers').onchange=e=>{SV.others=e.target.checked;renderSessionCharts()};
-$('#sReset').onclick=()=>{SV.t=SV.py=SV.yy=null;SV.xy.x=SV.xy.y=null;renderSessionCharts()};
-$('#hReset').onclick=()=>{HV.t=HV.y1=HV.y2=null;HV.xy.x=HV.xy.y=null;renderShotCharts()};
+$('#sReset').onclick=()=>{SV.t=SV.py=SV.yy=null;SV.xy.x=SV.xy.y=null;SV.full=false;renderSessionCharts()};
+$('#sFull').onclick=()=>{SV.t=sessRange(SES[st.ses]);SV.py=SV.yy=null;SV.xy.x=SV.xy.y=null;SV.full=true;renderSessionCharts()};
+$('#hReset').onclick=()=>{HV.t=HV.y1=HV.y2=null;HV.xy.x=HV.xy.y=null;HV.full=false;renderShotCharts()};
+$('#hFull').onclick=()=>{const x=SES[st.ses].S[st.shot];HV.t=[x.t[0],x.t[x.n-1]];HV.y1=HV.y2=null;HV.xy.x=HV.xy.y=null;HV.full=true;renderShotCharts()};
 if(EMBED) ingest(EMBED); else renderAll();
 </script>
 </body>
