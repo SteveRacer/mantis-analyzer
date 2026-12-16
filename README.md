@@ -10,8 +10,11 @@ No install, no server, no network: open `mantis-analyzer.html` in any modern bro
    - **Overview**: metric over time (by shot, date or session mean with SD, with a linear trend), summary statistics for every metric, metric vs metric scatter, session table.
    - **Session**: pitch and yaw vs time with the aim path alongside, zoom and pan, playback of the selected shot at Full / Half / Quarter speed, a time-window control, and a sortable shot table.
    - **Shot**: all metrics for one shot, traces, aim speed and aim path with playback. Arrow keys step through shots, Space plays.
-4. Hover or click any metric name or box for its definition and whether it comes from MantisX or is calculated here.
-5. **Export shot metrics CSV** writes every metric for use in Excel.
+4. Hover or click any metric name or box for a short definition.
+5. The **mrad / MOA** switch at the top right changes every angular value and chart.
+6. **Export shot metrics CSV** writes every metric for use in Excel.
+
+Aim path colors: green = earlier than 1 s before the shot, yellow = last 1 s before the shot, red = after the shot.
 
 Zoom: wheel zooms time on the time graphs (Shift+wheel zooms mrad), wheel zooms the aim path, drag pans, double-click resets.
 

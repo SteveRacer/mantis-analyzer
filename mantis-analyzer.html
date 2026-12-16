@@ -14,7 +14,12 @@ header h1{font-size:16px;margin:0 12px 0 0}
 header .src{color:var(--mut);font-size:12px;flex:1}
 button,select,label.btn{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
 button:hover,label.btn:hover{border-color:var(--acc2)}
-nav{display:flex;gap:4px;padding:8px 16px 0}
+nav{display:flex;gap:4px;padding:8px 16px 0;align-items:flex-end}
+#units{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mut);padding-bottom:4px}
+#units button{padding:3px 10px}#units button.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.sgrid .card{min-width:0}
+@media (max-width:880px){.sgrid{grid-template-columns:minmax(0,1fr)}}
 nav button{border-radius:6px 6px 0 0;border-bottom:none}
 nav button.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
 main{padding:12px 16px 40px;max-width:1500px;margin:0 auto}
@@ -39,8 +44,8 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
 .scroll{max-height:360px;overflow:auto}
 #tip{position:fixed;display:none;pointer-events:none;background:#000d;color:#fff;padding:4px 8px;border-radius:5px;font-size:12px;z-index:9;white-space:pre}
 #pop{position:fixed;display:none;pointer-events:none;width:340px;background:var(--card);color:var(--fg);border:1px solid var(--acc2);border-radius:8px;padding:10px 12px;font-size:12.5px;z-index:20;box-shadow:0 6px 24px #0004}
-#pop h4{margin:0 0 4px;font-size:14px}#pop p{margin:4px 0}#pop .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:var(--acc2);color:#fff;margin-bottom:4px}
-#pop .tag.calc{background:var(--ok)}#pop em{color:var(--mut);font-style:normal}
+#pop h4{margin:0 0 4px;font-size:14px}#pop p{margin:4px 0}
+#pop em{color:var(--mut);font-style:normal}
 .i{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;border:1px solid var(--mut);color:var(--mut);font-size:11px;cursor:help;flex:none}
 .note{color:var(--mut);font-size:12px;margin-top:6px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
@@ -60,7 +65,7 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
   <button id="csv">Export shot metrics CSV</button>
   <span class="src" id="src"></span>
 </header>
-<nav id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="session">Session</button><button data-t="shot">Shot</button></nav>
+<nav id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="session">Session</button><button data-t="shot">Shot</button><span id="units">Units <button data-u="mrad" class="on">mrad</button><button data-u="MOA">MOA</button></span></nav>
 <main>
 <section id="overview" class="on">
   <div class="kpis" id="kpis"></div>
@@ -74,7 +79,7 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
     <div class="note">Click a point to open that shot. Hover for values.</div></div></div>
   <div class="row">
     <div class="card" style="flex:1 1 560px"><h3>Metric summary (all shots)</h3><div class="scroll"><table id="sum"></table></div>
-      <div class="note">Click a row to chart that metric above. Hover or click a name for its definition. Shots whose recording is too short for a window are left out of that metric.</div></div>
+      <div class="note">Click a row to chart that metric above. Hover or click a name for its definition. Shots whose recording is too short for a window are left out of that metric. After-shot windows (0.5 s, 1 s) can catch the gun being lowered, so compare medians there.</div></div>
     <div class="card"><h3>Metric vs metric (all shots)</h3>
       <div class="fld"><b>X axis</b><select id="scX"></select><span class="i" data-infosel="scX">i</span></div>
       <div class="fld"><b>Y axis</b><select id="scY"></select><span class="i" data-infosel="scY">i</span></div>
@@ -86,12 +91,12 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
 <section id="session">
   <div class="ctl"><span class="fld" style="margin:0"><b>Session</b><select id="sesSel" style="max-width:520px"></select></span>
     <span>Pick the shot to highlight by clicking a table row below or a start dot on the aim path.</span></div>
-  <div class="row">
-    <div class="card" style="flex:1 1 560px"><h3>Pitch vs time (mrad, 0 = at shot)</h3><canvas id="cP" style="height:240px"></canvas>
-      <h3 style="margin-top:10px">Yaw vs time (mrad, 0 = at shot)</h3><canvas id="cY" style="height:240px"></canvas>
-      <div class="note leg">Wheel = zoom time · Shift+wheel = zoom mrad · drag = pan · double-click = reset. <i style="background:var(--mut)"></i>other shots<i style="background:var(--acc2)"></i>session mean<i style="background:var(--acc)"></i>selected shot</div></div>
-    <div class="card" style="flex:1 1 560px"><h3>Aim path (mrad, origin = aim at the shot)</h3><canvas id="cXYs" style="height:520px"></canvas>
-      <div class="note">Wheel = zoom mrad · drag = pan · double-click = auto-size. Time window comes from the sliders below (or zooming the time graphs). Up = muzzle rising, right = yaw right.</div></div>
+  <div class="sgrid">
+    <div class="card"><h3>Pitch vs time (<span class="un">mrad</span>, 0 = at shot)</h3><canvas id="cP" style="height:240px"></canvas>
+      <h3 style="margin-top:10px">Yaw vs time (<span class="un">mrad</span>, 0 = at shot)</h3><canvas id="cY" style="height:240px"></canvas>
+      <div class="note leg">Wheel = zoom time · Shift+wheel = zoom angle · drag = pan · double-click = reset. <i style="background:var(--mut)"></i>other shots<i style="background:var(--acc2)"></i>session mean<i style="background:var(--acc)"></i>selected shot</div></div>
+    <div class="card"><h3>Aim path (<span class="un">mrad</span>, origin = aim at the shot)</h3><canvas id="cXYs" style="height:520px"></canvas>
+      <div class="note leg"><i style="background:#2da44e"></i>earlier than 1 s before shot<i style="background:#e0a100"></i>last 1 s before shot<i style="background:#d1242f"></i>after shot<br>Wheel = zoom · drag = pan · double-click = auto-size. Time window comes from the sliders below (or zooming the time graphs). Up = muzzle rising, right = yaw right.</div></div>
   </div>
   <div class="card" style="margin-bottom:12px"><h3>Playback &amp; view</h3><div id="sPlayer"></div>
     <div class="pbar" style="margin-top:8px"><span>Time window</span><input type="range" id="twA" step="0.01"><span id="twRead" class="mono" style="min-width:120px"></span><input type="range" id="twB" step="0.01">
@@ -104,12 +109,12 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
     <button id="prev">◀ Prev</button><b id="shotLbl"></b><button id="next">Next ▶</button></div>
   <div class="card" style="margin-bottom:12px"><h3>Shot metrics (hover or click a box for its definition)</h3><div class="mgrid" id="mgrid"></div></div>
   <div class="row">
-    <div class="card"><h3>Pitch &amp; yaw vs time (mrad, 0 = at shot)</h3><canvas id="cTS" style="height:290px"></canvas>
-      <div class="note leg"><i style="background:var(--acc2)"></i>pitch<i style="background:var(--ok)"></i>yaw · Wheel = zoom time, Shift+wheel = zoom mrad, drag = pan, double-click = reset. Dotted lines: MantisX hold marker, MantisX trigger-pull marker, shot.</div></div>
-    <div class="card"><h3>Aim speed (mrad/s)</h3><canvas id="cSp" style="height:290px"></canvas></div>
+    <div class="card"><h3>Pitch &amp; yaw vs time (<span class="un">mrad</span>, 0 = at shot)</h3><canvas id="cTS" style="height:290px"></canvas>
+      <div class="note leg"><i style="background:var(--acc2)"></i>pitch<i style="background:var(--ok)"></i>yaw · Wheel = zoom time, Shift+wheel = zoom angle, drag = pan, double-click = reset. Dotted lines: MantisX hold marker, MantisX trigger-pull marker, shot.</div></div>
+    <div class="card"><h3>Aim speed (<span class="un">mrad</span>/s)</h3><canvas id="cSp" style="height:290px"></canvas></div>
   </div>
-  <div class="row"><div class="card"><h3>Aim path (mrad), colored by time</h3><canvas id="cXY2" style="height:400px"></canvas>
-    <div class="note">Dark = early, bright = late. Ring = aim at the shot. Wheel = zoom mrad, drag = pan, double-click = auto-size.</div></div>
+  <div class="row"><div class="card"><h3>Aim path (<span class="un">mrad</span>), colored by time</h3><canvas id="cXY2" style="height:400px"></canvas>
+    <div class="note leg"><i style="background:#2da44e"></i>earlier than 1 s before shot<i style="background:#e0a100"></i>last 1 s before shot<i style="background:#d1242f"></i>after shot<br>Ring = aim at the shot. Wheel = zoom, drag = pan, double-click = auto-size.</div></div>
     <div class="card" style="flex:1 1 300px"><h3>Playback &amp; view</h3><div id="hPlayer"></div>
       <div class="pbar" style="margin-top:8px"><button id="hReset">Reset zoom</button></div>
       <div class="note">Playback runs in real time at Full, half at Half, quarter at Quarter. Space bar toggles play.</div></div></div>
@@ -119,7 +124,8 @@ tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--gri
 
 <script>
 const EMBED = /*__DATA__*/null;
-const MRAD = Math.PI/180*1000;
+let UNIT='mrad';
+const unitScale=()=>UNIT==='mrad'?Math.PI/180*1000:60;
 const $ = s=>document.querySelector(s);
 const css = n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const store = new Map();
@@ -147,35 +153,34 @@ const METRICS=[
  {k:'angle',l:'Break angle',u:'°',src:'MantisX'},
  {k:'apitch',l:'Absolute pitch at shot',u:'°',src:'MantisX'},
  {k:'aroll',l:'Absolute roll (cant) at shot',u:'°',src:'MantisX'}];
-METRICS.forEach(m=>{m.src=m.src||'Calculated here'});
+METRICS.forEach(m=>{m.src=m.src||'Calculated here';m.ub=m.u;Object.defineProperty(m,'u',{get(){return m.ub?m.ub.replace('mrad',UNIT):m.ub}})});
 const mdef=k=>METRICS.find(m=>m.k===k);
 const lab=m=>m.l+(m.u?' ('+m.u+')':'');
-const wob="Aim wobble is the RMS distance (in milliradians) of the aim point from its own average position inside the time window. It is computed here from the raw pitch and yaw traces. 1 mrad is 1 mm at 1 m, about 10 mm at 10 m and about 23 mm at 25 yd. Lower means a steadier hold. ";
-const short_note=" Shots whose recording does not cover the whole window (the 80-sample recordings only run 0.75 s before and 0.05 s after the shot) are left blank and skipped in statistics.";
+const wob="Aim wobble is the RMS distance (in milliradians) of the aim point from its own average position inside the time window. It is computed here from the raw pitch and yaw traces.";
+const calc=" It is computed here from the raw pitch and yaw traces.", mx=" Taken as-is from MantisX.";
 const INFO={
- score:{n:'Mantis Score',w:'The 0–100 score MantisX assigns to each shot.',h:'Taken as-is from MantisX. Its formula is not public and it is tuned around practical shooting, so it may say little about precision work. The calculated metrics are measured directly from your traces instead.'},
- wb1:{n:'Aim wobble, 1 s before shot',w:wob+'Window: the 1.0 s that ends at the shot.',h:'Long-window steadiness of the hold including settling.'+short_note},
- wb05:{n:'Aim wobble, 0.5 s before shot',w:wob+'Window: the 0.5 s that ends at the shot.',h:'Steadiness of the final half second of the hold, usually the most telling window for precision work.'},
- wb025:{n:'Aim wobble, 0.25 s before shot',w:wob+'Window: the 0.25 s that ends at the shot.',h:'Steadiness in the last quarter second, the moment of the trigger break.'},
- wthru:{n:'Aim wobble through shot',w:wob+'Window: from 0.25 s before to 0.25 s after the shot, centered on the shot.',h:'How much the sights move while the shot breaks.'+short_note},
- wa025:{n:'Aim wobble, 0.25 s after shot',w:wob+'Window: the 0.25 s that starts right after the shot.',h:'Follow-through and recovery. In dry fire this is your reaction to the trigger release.'+short_note},
- wa05:{n:'Aim wobble, 0.5 s after shot',w:wob+'Window: the 0.5 s that starts right after the shot.',h:'Follow-through and recovery. Large values usually mean you were already lowering or resetting the gun, so compare medians rather than means.'+short_note},
- wa1:{n:'Aim wobble, 1 s after shot',w:wob+'Window: the 1.0 s that starts right after the shot.',h:'Longer recovery and settling after the shot. This window often catches the gun being lowered or reset, which inflates the mean; compare medians.'+short_note},
- path:{n:'Aim path length, 1 s before shot',w:'Total distance the aim point travelled in the 1 s before the shot (sum of every small step), in milliradians. Calculated here.',h:'Captures how much you moved, not just how far from center. A steady hold on a small circle has a long path but a low wobble.'+short_note},
- speedAt:{n:'Aim speed at shot',w:'Speed of the aim point at the moment of the shot, in milliradians per second, from the trace positions ±0.02 s around the shot. Calculated here.',h:'Lower means the sights were nearly still as the shot broke.'},
- rec:{n:'Aim displacement, 0.3 s after shot',w:'Largest distance the aim point reaches from its position at the shot within the next 0.3 s, in milliradians. Calculated here.',h:'Size of the reaction to the shot or trigger release.'},
- pulld:{n:'Drift from MantisX pull marker to shot',w:'Distance between where the sights were at MantisX\'s trigger-pull marker (the pull_index position in the trace) and where they were at the shot, in milliradians. Calculated here.',h:'How far the aim moved during the trigger press. The marker is MantisX\'s own and sits about 0.15 s before the shot, which is longer than the reported trigger pull time.'},
- hold:{n:'Trigger hold time',w:'Value reported by MantisX in seconds.',h:'Taken as-is from MantisX; its exact definition is theirs. It does not equal the time between the hold and pull markers in the trace.'},
- pull:{n:'Trigger pull time',w:'Duration of the trigger press as reported by MantisX, in seconds.',h:'Taken as-is from MantisX. This is the trigger pull time, not the time from the pull marker to the shot (that gap is about 0.15 s in your recordings).'},
- split:{n:'Split time',w:'Time since the previous shot as reported by MantisX, in seconds.',h:'Time since the previous shot in the session; 0.00 for the first shot.'},
- angle:{n:'Break angle',w:'Direction (0–360°) MantisX reports for the movement at the break of the shot.',h:'Taken as-is from MantisX. The angle convention is theirs.'},
- apitch:{n:'Absolute pitch at shot',w:'Barrel elevation relative to level at the shot, in degrees, as measured by the MantisX sensor.',h:'Taken as-is from MantisX. Shows how much the gun was pointed up or down, not how steady it was.'},
- aroll:{n:'Absolute roll (cant) at shot',w:'Rotation of the gun about the barrel axis at the shot, in degrees, as measured by the MantisX sensor.',h:'Taken as-is from MantisX. Shows cant of the gun.'},
- call:{n:'Mantis Call',w:'The text diagnosis MantisX attaches to a shot, for example "GREAT SHOT" or "PUSHING".',h:'Taken as-is from MantisX.',src:'MantisX'}
+ score:{n:'Mantis Score',w:'The 0–100 score MantisX assigns to each shot.'+mx},
+ wb1:{n:'Aim wobble, 1 s before shot',w:wob},
+ wb05:{n:'Aim wobble, 0.5 s before shot',w:wob},
+ wb025:{n:'Aim wobble, 0.25 s before shot',w:wob},
+ wthru:{n:'Aim wobble through shot',w:wob},
+ wa025:{n:'Aim wobble, 0.25 s after shot',w:wob},
+ wa05:{n:'Aim wobble, 0.5 s after shot',w:wob},
+ wa1:{n:'Aim wobble, 1 s after shot',w:wob},
+ path:{n:'Aim path length, 1 s before shot',w:'Total distance the aim point travelled in the 1 s before the shot, in milliradians.'+calc},
+ speedAt:{n:'Aim speed at shot',w:'Speed of the aim point at the moment of the shot, in milliradians per second.'+calc},
+ rec:{n:'Aim displacement, 0.3 s after shot',w:'Largest distance the aim point reaches from its position at the shot within the next 0.3 s, in milliradians.'+calc},
+ pulld:{n:'Drift from MantisX pull marker to shot',w:"Distance the aim point moved between MantisX's trigger-pull marker and the shot, in milliradians."+calc},
+ hold:{n:'Trigger hold time',w:'Trigger hold time in seconds.'+mx},
+ pull:{n:'Trigger pull time',w:'Duration of the trigger pull in seconds.'+mx},
+ split:{n:'Split time',w:'Time since the previous shot in seconds, 0.00 for the first shot.'+mx},
+ angle:{n:'Break angle',w:'Direction (0–360°) of the movement at the break of the shot.'+mx},
+ apitch:{n:'Absolute pitch at shot',w:'Barrel elevation relative to level at the shot, in degrees.'+mx},
+ aroll:{n:'Absolute roll (cant) at shot',w:'Rotation of the gun about the barrel axis at the shot, in degrees.'+mx},
+ call:{n:'Mantis Call',w:'The text diagnosis MantisX gives each shot, such as "GREAT SHOT".'+mx}
 };
-function popHTML(k){const i=INFO[k];if(!i)return '';const m=mdef(k);const src=m?m.src:'MantisX';
-  return `<span class="tag ${src==='MantisX'?'':'calc'}">${src==='MantisX'?'From MantisX':'Calculated here'}</span><h4>${i.n}${m&&m.u?' ('+m.u+')':''}</h4><p>${i.w}</p><p><em>${i.h}</em></p>`+
-  (m&&m.better?`<p><em>Better = ${m.better}.</em></p>`:'')}
+const uf=s=>s.replace(/milliradians/g,UNIT==='mrad'?'milliradians':'MOA (minutes of angle)').replace(/\bmrad\b/g,UNIT);
+function popHTML(k){const i=INFO[k];if(!i)return '';return `<h4>${i.n}</h4><p>${uf(i.w)}</p>`}
 
 /* ---------- data ---------- */
 function ingest(obj){
@@ -194,7 +199,7 @@ function wobble(rp,ry,a,b){
 function metricsOf(sh){
   const P=sh.pitch, Y=sh.yaw, n=P.length, sr=sh.sample_rate||100, dt=1/sr;
   const si=Math.min(sh.shot_index,n-1), p0=P[si], y0=Y[si];
-  const rp=P.map(v=>(v-p0)*MRAD), ry=Y.map(v=>(v-y0)*MRAD), t=P.map((_,i)=>(i-si)*dt);
+  const rp=P.map(v=>(v-p0)*unitScale()), ry=Y.map(v=>(v-y0)*unitScale()), t=P.map((_,i)=>(i-si)*dt);
   const out={rp,ry,t,si,dt,n};
   for(const [k,[sec,side]] of Object.entries(WIN)){ const N=Math.round(sec*sr);
     if(side==='b') out[k]=si-N>=0?wobble(rp,ry,si-N,si):NaN;
@@ -209,7 +214,7 @@ function metricsOf(sh){
     apitch:(sh.absolute_pitch||[NaN])[0],aroll:(sh.absolute_roll||[NaN])[0]});
   return out;
 }
-function rebuild(){
+function rebuild(keep){
   SES=[...store.values()].filter(s=>!s.deleted).sort((a,b)=>a.time_stamp-b.time_stamp);
   ALL=[]; let g=0;
   SES.forEach((s,si)=>{
@@ -218,7 +223,7 @@ function rebuild(){
     s.mean=mean(s.S.map(x=>x.score)); s.ts=s.time_stamp*1000||new Date(s.date).getTime();
     ALL.push(...s.S);
   });
-  st.ses=Math.min(st.ses,SES.length-1); st.shot=0; SV.t=null;HV.t=null;SV.xy.x=SV.xy.y=null;HV.xy.x=HV.xy.y=null;
+  st.ses=Math.min(st.ses,SES.length-1); if(!keep){st.shot=0;SV.t=null;HV.t=null} SV.py=SV.yy=HV.y1=HV.y2=null;SV.xy.x=SV.xy.y=null;HV.xy.x=HV.xy.y=null;
   $('#src').textContent=SES.length+' sessions · '+ALL.length+' shots · '+(SES.length?fmtD(SES[0].date)+' → '+fmtD(SES[SES.length-1].date):'');
   fillSelects(); renderAll();
 }
@@ -348,12 +353,12 @@ const SV={t:null,py:null,yy:null,xy:{x:null,y:null},others:true};
 const HV={t:null,y1:null,y2:null,xy:{x:null,y:null}};
 let SP,HP;
 const sessRange=s=>{let a=Infinity,b=-Infinity;s.S.forEach(x=>{a=Math.min(a,x.t[0]);b=Math.max(b,x.t[x.n-1])});return [a,b]};
-function readoutFor(x){return t=>{const i=Math.max(0,Math.min(x.n-1,Math.round(t/x.dt+x.si)));return `t=${t.toFixed(2)} s  pitch ${fx(x.rp[i],1)}  yaw ${fx(x.ry[i],1)} mrad`}}
+function readoutFor(x){return t=>{const i=Math.max(0,Math.min(x.n-1,Math.round(t/x.dt+x.si)));return `t=${t.toFixed(2)} s  pitch ${fx(x.rp[i],1)}  yaw ${fx(x.ry[i],1)} ${UNIT}`}}
 
 /* ---------- UI plumbing ---------- */
 function fillSelects(){
   const opts=METRICS.map(m=>`<option value="${m.k}">${lab(m)}</option>`).join('');
-  ['trendM','scX','scY'].forEach(id=>{const e=$('#'+id),v=e.value;e.innerHTML=opts;e.value=v||({trendM:'wb05',scX:'wb05',scY:'pull'})[id]});
+  ['trendM','scX','scY'].forEach(id=>{const e=$('#'+id),v=e.value;e.innerHTML=(id==='scX'?'<option value="__t">Date &amp; time (calendar)</option>':'')+opts;e.value=v||({trendM:'wb05',scX:'wb05',scY:'pull'})[id]});
   const so=SES.map((s,i)=>`<option value="${i}">${fmtDT(s.date)} · ${s.drill_name} · ${s.S.length} shots · Mantis Score ${fx(s.mean,1)}</option>`).join('');
   ['sesSel','sesSel2'].forEach(id=>{const e=$('#'+id);e.innerHTML=so;e.value=st.ses});
 }
@@ -365,8 +370,10 @@ function renderAll(){
   if(st.tab==='session')renderSession();
   if(st.tab==='shot')renderShot();
 }
+$('#units').addEventListener('click',e=>{const u=e.target.dataset.u;if(!u||u===UNIT)return;pauseAll();UNIT=u;
+  document.querySelectorAll('#units button').forEach(b=>b.classList.toggle('on',b.dataset.u===u));document.querySelectorAll('.un').forEach(el=>el.textContent=u);rebuild(true)});
 $('#tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;go(t)});
-function go(t){pauseAll();st.tab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+function go(t){pauseAll();st.tab=t;document.querySelectorAll('#tabs button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));renderAll()}
 ['trendM','trendX','scX','scY'].forEach(id=>$('#'+id).addEventListener('change',renderOverview));
 function setSession(i){pauseAll();st.ses=i;st.shot=0;SV.t=HV.t=null;SP.t=HP.t=null;$('#sesSel').value=$('#sesSel2').value=i;renderAll()}
@@ -391,7 +398,7 @@ function trendText(mk){const md=mdef(mk),means=SES.map(s=>mean(fin(s.S.map(x=>x[
 function renderOverview(){
   const sc=ALL.map(s=>s.score);
   const K=[['Sessions',SES.length],['Shots',ALL.length],['Mean Mantis Score',fx(mean(sc),2),'score'],['Best Mantis Score',fx(Math.max(...sc),2),'score'],['Worst Mantis Score',fx(Math.min(...sc),2),'score'],
-    ['Mean trigger pull time',fx(mean(fin(ALL.map(s=>s.pull))),3)+' s','pull'],['Mean aim wobble, 0.5 s before shot',fx(mean(fin(ALL.map(s=>s.wb05))),2)+' mrad','wb05']];
+    ['Mean trigger pull time',fx(mean(fin(ALL.map(s=>s.pull))),3)+' s','pull'],['Mean aim wobble, 0.5 s before shot',fx(mean(fin(ALL.map(s=>s.wb05))),2)+' '+UNIT,'wb05']];
   $('#kpis').innerHTML=K.map(([a,b,k])=>`<div class="kpi" ${k?`data-info="${k}"`:''}><b>${b}</b><span>${a}</span></div>`).join('');
   const mk=$('#trendM').value,md=mdef(mk),mode=$('#trendX').value, yl=lab(md);
   let xr,xticks,xfmt,xl;
@@ -420,25 +427,31 @@ function renderOverview(){
   $('#sum').innerHTML='<thead><tr><th>Metric</th><th>Source</th><th>n</th><th>Mean</th><th>SD</th><th>Median</th><th>Min</th><th>Max</th><th>Last session</th><th>Change first→last</th></tr></thead><tbody>'+
     rows.map(r=>{const d=r.last-r.first,pc=r.first?d/Math.abs(r.first)*100:NaN;return `<tr data-k="${r.m.k}" data-info="${r.m.k}" class="${r.m.k===mk?'sel':''}"><td>${lab(r.m)}</td><td>${r.m.src==='MantisX'?'MantisX':'calc'}</td><td>${r.n}</td><td>${fx(r.mean,3)}</td><td>${fx(r.sd,3)}</td><td>${fx(r.med,3)}</td><td>${fx(r.min,3)}</td><td>${fx(r.max,3)}</td><td>${fx(r.last,3)}</td><td>${Number.isFinite(pc)?(pc>=0?'+':'')+fx(pc,1)+'%':'–'}</td></tr>`}).join('')+'</tbody>';
   document.querySelectorAll('#sum tbody tr').forEach(tr=>tr.addEventListener('click',()=>{$('#trendM').value=tr.dataset.k;renderOverview()}));
-  const xk=$('#scX').value,yk=$('#scY').value,xd=mdef(xk),yd=mdef(yk);
-  const pts=ALL.filter(s=>Number.isFinite(s[xk])&&Number.isFinite(s[yk])), r=pearson(pts.map(s=>s[xk]),pts.map(s=>s[yk]));
-  $('#scR').textContent=`n = ${pts.length} shots · correlation between these two: r = ${fx(r,3)}`;
-  chart('cScat').plot({x:extent(pts.map(s=>s[xk])),y:extent(pts.map(s=>s[yk])),xl:lab(xd),yl:lab(yd),
-    draw(ch){pts.forEach(s=>{ch.dot(s[xk],s[yk],4,css('--acc2'),.75);ch.pts.push({x:s[xk],y:s[yk],tip:`${fmtDT(s.ses.date)} · shot ${s.k+1}\n${xd.l}: ${fx(s[xk],3)}\n${yd.l}: ${fx(s[yk],3)}`,click:()=>openShot(s)})})}});
-  $('#sesTbl').innerHTML='<thead><tr><th>Date</th><th>Drill</th><th>Shots</th><th>Mantis Score</th><th>Best Mantis Score</th><th>Wobble 0.5 s before (mrad)</th><th>Wobble through shot (mrad)</th><th>Trigger pull (s)</th><th>Trigger hold (s)</th><th>Time</th></tr></thead><tbody>'+
+  const xk=$('#scX').value,yk=$('#scY').value,xT=xk==='__t',xd=xT?{l:'Date & time',u:''}:mdef(xk),yd=mdef(yk),xv=s=>xT?s.ses.ts:s[xk];
+  const pts=ALL.filter(s=>Number.isFinite(xv(s))&&Number.isFinite(s[yk])), r=pearson(pts.map(xv),pts.map(s=>s[yk]));
+  const lr2=xT?linreg(pts.map(xv),pts.map(s=>s[yk])):null;
+  $('#scR').textContent=`n = ${pts.length} shots · `+(xT?(lr2?`linear trend ${lr2.b*7*864e5>=0?'+':''}${fx(lr2.b*7*864e5,4)} ${yd.u} per week · `:'')+`correlation with date r = ${fx(r,3)}`:`correlation between these two: r = ${fx(r,3)}`);
+  let sx=extent(pts.map(xv)),stk,sfm;
+  if(xT){if(SES.length===1)sx=[SES[0].ts-864e5,SES[0].ts+864e5];stk=dateTicks(sx[0],sx[1]);const span=(sx[1]-sx[0])/864e5;sfm=v=>new Date(v).toLocaleDateString(undefined,span>150?{month:'short',year:'numeric'}:{month:'short',day:'numeric'})}
+  chart('cScat').plot({x:sx,y:extent(pts.map(s=>s[yk])),xl:lab(xd),yl:lab(yd),xticks:stk,xfmt:sfm,
+    draw(ch){pts.forEach(s=>{ch.dot(xv(s),s[yk],4,css('--acc2'),.75);ch.pts.push({x:xv(s),y:s[yk],tip:`${fmtDT(s.ses.date)} · shot ${s.k+1}\n${xd.l}: ${xT?fmtDT(s.ses.date):fx(s[xk],3)}\n${yd.l}: ${fx(s[yk],3)}`,click:()=>openShot(s)})});
+      if(xT){const sm=SES.map(s=>({x:s.ts,y:mean(fin(s.S.map(q=>q[yk])))})).filter(q=>Number.isFinite(q.y));ch.line(sm.map(q=>q.x),sm.map(q=>q.y),css('--acc'),2,.9);sm.forEach(q=>ch.dot(q.x,q.y,5.5,css('--acc')));
+        if(lr2)ch.line([sx[0],sx[1]],[lr2.a+lr2.b*sx[0],lr2.a+lr2.b*sx[1]],css('--fg'),1.6,.8,[6,4])}}});
+  $('#sesTbl').innerHTML='<thead><tr><th>Date</th><th>Drill</th><th>Shots</th><th>Mantis Score</th><th>Best Mantis Score</th><th>Wobble 0.5 s before ('+UNIT+')</th><th>Wobble through shot ('+UNIT+')</th><th>Trigger pull (s)</th><th>Trigger hold (s)</th><th>Time</th></tr></thead><tbody>'+
     SES.map((s,i)=>`<tr data-i="${i}"><td>${fmtDT(s.date)}</td><td>${s.drill_name}</td><td>${s.S.length}</td><td>${fx(s.mean,2)}</td><td>${fx(Math.max(...s.S.map(x=>x.score)),2)}</td><td>${fx(mean(fin(s.S.map(x=>x.wb05))),2)}</td><td>${fx(mean(fin(s.S.map(x=>x.wthru))),2)}</td><td>${fx(mean(fin(s.S.map(x=>x.pull))),3)}</td><td>${fx(mean(fin(s.S.map(x=>x.hold))),3)}</td><td>${s.time_display||''}</td></tr>`).join('')+'</tbody>';
   document.querySelectorAll('#sesTbl tbody tr').forEach(tr=>tr.onclick=()=>{setSession(+tr.dataset.i);go('session')});
 }
 
 /* ---------- shared trace drawing ---------- */
 function inWin(x,win){const idx=[];for(let i=0;i<x.n;i++)if(x.t[i]>=win[0]-1e-9&&x.t[i]<=win[1]+1e-9)idx.push(i);return idx}
-function drawTrace(ch,x,win,pt,col,w,grad){
+const tcol=t=>t<=-1+1e-9?'#2da44e':t<=1e-9?'#e0a100':'#d1242f';
+function drawTrace(ch,x,win,pt,col,w,grad,al=1){
   const idx=inWin(x,win),c=ch.c;if(idx.length<2)return;
   const upto=pt==null?idx.length:idx.filter(i=>x.t[i]<=pt).length;
-  const seg=(a,b,alpha)=>{for(let j=Math.max(1,a);j<b;j++){const i=idx[j],h=idx[j-1];c.save();c.globalAlpha=alpha;
-      c.strokeStyle=grad?`hsl(${215-215*(i/x.n)},80%,${35+30*(i/x.n)}%)`:col;c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(ch.sx(x.ry[h]),ch.sy(x.rp[h]));c.lineTo(ch.sx(x.ry[i]),ch.sy(x.rp[i]));c.stroke();c.restore()}};
+  const seg=(a,b,alpha)=>{for(let j=Math.max(1,a);j<b;j++){const i=idx[j],h=idx[j-1];c.save();c.globalAlpha=alpha*al;
+      c.strokeStyle=tcol(x.t[i]);c.lineWidth=w;c.lineCap='round';c.beginPath();c.moveTo(ch.sx(x.ry[h]),ch.sy(x.rp[h]));c.lineTo(ch.sx(x.ry[i]),ch.sy(x.rp[i]));c.stroke();c.restore()}};
   seg(1,upto,1); if(pt!=null){seg(upto,idx.length,.18);
-    if(upto>0){const i=idx[Math.min(upto,idx.length)-1];ch.dot(x.ry[i],x.rp[i],6,css('--acc'));ch.dot(x.ry[i],x.rp[i],9,css('--acc'),1,true)}}
+    if(upto>0){const i=idx[Math.min(upto,idx.length)-1];ch.dot(x.ry[i],x.rp[i],6,css('--acc2'));ch.dot(x.ry[i],x.rp[i],9,css('--fg'),1,true)}}
 }
 function winExtent(list,win){const xs=[],ys=[];list.forEach(x=>inWin(x,win).forEach(i=>{xs.push(x.ry[i]);ys.push(x.rp[i])}));return [extent(xs.concat([0]),.08),extent(ys.concat([0]),.08)]}
 
@@ -451,16 +464,16 @@ function renderSessionCharts(){
   const tchart=(id,key,name,vy)=>{
     const ys=[];vis.forEach(x=>inWin(x,win).forEach(i=>ys.push(x[key][i])));
     const mu=sel.t.map((_,i)=>mean(s.S.map(x=>x[key][i])));
-    chart(id).plot({x:[T0,T1],y:extent(ys),zoom:'x',vx:acc(SV,'t'),vy:acc(SV,vy),onview:()=>renderSessionCharts(),xl:'Time relative to shot (s)',yl:name+' (mrad)',
+    chart(id).plot({x:[T0,T1],y:extent(ys),zoom:'x',vx:acc(SV,'t'),vy:acc(SV,vy),onview:()=>renderSessionCharts(),xl:'Time relative to shot (s)',yl:name+' ('+UNIT+')',
       draw(ch){if(SV.others){s.S.forEach((x,k)=>{if(k!==st.shot)ch.line(x.t,x[key],css('--mut'),1,.45)});ch.line(sel.t,mu,css('--acc2'),2.5)}
         ch.line(sel.t,sel[key],css('--acc'),2);ch.hline(0,css('--line'));
         ch.vline(0,css('--fg'),[4,4],'shot');ch.vline(sel.t[Math.min(sel.raw.pull_index,sel.n-1)],css('--mut'),[2,4],'pull mkr',true);
         if(pt!=null){ch.vline(pt,css('--acc'),[],null);const i=Math.max(0,Math.min(sel.n-1,Math.round(pt/sel.dt+sel.si)));ch.dot(pt,sel[key][i],5,css('--acc'))}
-        sel.t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:sel[key][i],tip:`shot ${sel.k+1}  t=${tt.toFixed(2)} s\n${name} ${fx(sel[key][i],2)} mrad`})})}});};
+        sel.t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:sel[key][i],tip:`shot ${sel.k+1}  t=${tt.toFixed(2)} s\n${name} ${fx(sel[key][i],2)} ${UNIT}`})})}});};
   tchart('cP','rp','Pitch','py');tchart('cY','ry','Yaw','yy');
   const [ex,ey]=winExtent(vis,win);
-  chart('cXYs').plot({x:ex,y:ey,equal:true,zoom:'xy',vx:acc(SV.xy,'x'),vy:acc(SV.xy,'y'),onview:()=>renderSessionCharts(),xl:'Yaw (mrad)',yl:'Pitch (mrad)',
-    draw(ch){if(SV.others)s.S.forEach((x,k)=>{if(k!==st.shot)drawTrace(ch,x,win,null,css('--acc2'),1,false)});
+  chart('cXYs').plot({x:ex,y:ey,equal:true,zoom:'xy',vx:acc(SV.xy,'x'),vy:acc(SV.xy,'y'),onview:()=>renderSessionCharts(),xl:'Yaw ('+UNIT+')',yl:'Pitch ('+UNIT+')',
+    draw(ch){if(SV.others)s.S.forEach((x,k)=>{if(k!==st.shot)drawTrace(ch,x,win,null,null,1,false,.4)});
       ch.hline(0,css('--line'));ch.vline(0,css('--line'),[4,4]);
       drawTrace(ch,sel,win,pt,css('--acc'),2.4,false);ch.dot(0,0,6,css('--fg'),1,true);
       s.S.forEach(x=>{const i0=inWin(x,win)[0];if(i0!=null)ch.pts.push({x:x.ry[i0],y:x.rp[i0],tip:`shot ${x.k+1}: start of path · click to select\nMantis Score ${fx(x.score)}`,click:()=>setShot(x.k)})})}});
@@ -491,17 +504,17 @@ function renderShotCharts(){
   const marks=ch=>{ch.vline(t[Math.min(x.raw.hold_index,n-1)],css('--mut'),[2,4],'hold mkr');ch.vline(t[Math.min(x.raw.pull_index,n-1)],css('--mut'),[2,4],'pull mkr',true);ch.vline(0,css('--fg'),[4,4],'shot');
     if(pt!=null)ch.vline(pt,css('--acc'),[],null)};
   const ys=[];inWin(x,win).forEach(i=>{ys.push(x.rp[i],x.ry[i])});
-  chart('cTS').plot({x:full,y:extent(ys),zoom:'x',vx:acc(HV,'t'),vy:acc(HV,'y1'),onview:renderShotCharts,xl:'Time relative to shot (s)',yl:'mrad',
+  chart('cTS').plot({x:full,y:extent(ys),zoom:'x',vx:acc(HV,'t'),vy:acc(HV,'y1'),onview:renderShotCharts,xl:'Time relative to shot (s)',yl:UNIT,
     draw(ch){ch.hline(0,css('--line'));ch.line(t,x.rp,css('--acc2'),2);ch.line(t,x.ry,css('--ok'),2);marks(ch);
       if(pt!=null){const i=Math.max(0,Math.min(n-1,Math.round(pt/x.dt+x.si)));ch.dot(pt,x.rp[i],5,css('--acc2'));ch.dot(pt,x.ry[i],5,css('--ok'))}
-      t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:x.rp[i],tip:`t=${tt.toFixed(2)} s\npitch ${fx(x.rp[i],1)}\nyaw ${fx(x.ry[i],1)} mrad`})})}});
+      t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:x.rp[i],tip:`t=${tt.toFixed(2)} s\npitch ${fx(x.rp[i],1)}\nyaw ${fx(x.ry[i],1)} ${UNIT}`})})}});
   const sy=[];inWin(x,win).forEach(i=>sy.push(x.speed[i]));
-  chart('cSp').plot({x:full,y:[0,extent(sy.concat([0]),.1)[1]],zoom:'x',vx:acc(HV,'t'),vy:acc(HV,'y2'),onview:renderShotCharts,xl:'Time relative to shot (s)',yl:'mrad/s',
-    draw(ch){ch.line(t,x.speed,css('--acc'),2);marks(ch);t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:x.speed[i],tip:`t=${tt.toFixed(2)} s\n${fx(x.speed[i],1)} mrad/s`})})}});
+  chart('cSp').plot({x:full,y:[0,extent(sy.concat([0]),.1)[1]],zoom:'x',vx:acc(HV,'t'),vy:acc(HV,'y2'),onview:renderShotCharts,xl:'Time relative to shot (s)',yl:UNIT+'/s',
+    draw(ch){ch.line(t,x.speed,css('--acc'),2);marks(ch);t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:x.speed[i],tip:`t=${tt.toFixed(2)} s\n${fx(x.speed[i],1)} ${UNIT}/s`})})}});
   const [ex,ey]=winExtent([x],win);
-  chart('cXY2').plot({x:ex,y:ey,equal:true,zoom:'xy',vx:acc(HV.xy,'x'),vy:acc(HV.xy,'y'),onview:renderShotCharts,xl:'Yaw (mrad)',yl:'Pitch (mrad)',
+  chart('cXY2').plot({x:ex,y:ey,equal:true,zoom:'xy',vx:acc(HV.xy,'x'),vy:acc(HV.xy,'y'),onview:renderShotCharts,xl:'Yaw ('+UNIT+')',yl:'Pitch ('+UNIT+')',
     draw(ch){ch.hline(0,css('--line'));ch.vline(0,css('--line'),[4,4]);drawTrace(ch,x,win,pt,null,2.6,true);ch.dot(0,0,7,css('--fg'),1,true);
-      for(let i=0;i<n;i+=3)ch.pts.push({x:x.ry[i],y:x.rp[i],tip:`t=${t[i].toFixed(2)} s\nyaw ${fx(x.ry[i],1)} pitch ${fx(x.rp[i],1)} mrad`})}});
+      for(let i=0;i<n;i+=3)ch.pts.push({x:x.ry[i],y:x.rp[i],tip:`t=${t[i].toFixed(2)} s\nyaw ${fx(x.ry[i],1)} pitch ${fx(x.rp[i],1)} ${UNIT}`})}});
   HP.sync();
 }
 
