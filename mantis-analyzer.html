@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MantisX Trace Analyzer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2330;--mut:#6b7385;--grid:#e6e9ef;--line:#d5d9e2;--acc:#c8102e;--acc2:#1f6feb;--ok:#2a9d5c}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1c2027;--fg:#e8eaf0;--mut:#98a1b3;--grid:#2a2f39;--line:#3a4150;--acc:#ff5a6e;--acc2:#5aa2ff;--ok:#4cc38a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 12px 0 0}
+header .src{color:var(--mut);font-size:12px;flex:1}
+button,select,label.btn{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover,label.btn:hover{border-color:var(--acc2)}
+nav{display:flex;gap:4px;padding:8px 16px 0}
+nav button{border-radius:6px 6px 0 0;border-bottom:none}
+nav button.on{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+main{padding:12px 16px 40px;max-width:1400px;margin:0 auto}
+section{display:none}section.on{display:block}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;flex:1 1 420px;min-width:300px}
+.card h3{margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;color:var(--mut)}
+.kpis{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:130px}
+.kpi b{display:block;font-size:22px}.kpi span{color:var(--mut);font-size:12px}
+canvas{width:100%;display:block}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:4px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{color:var(--mut);cursor:pointer;position:sticky;top:0;background:var(--card)}
+td:first-child,th:first-child{text-align:left}
+tbody tr:hover{background:var(--grid);cursor:pointer}tr.sel{background:var(--grid);font-weight:600}
+.scroll{max-height:340px;overflow:auto}
+#tip{position:fixed;display:none;pointer-events:none;background:#000d;color:#fff;padding:4px 8px;border-radius:5px;font-size:12px;z-index:9;white-space:pre}
+.note{color:var(--mut);font-size:12px;margin-top:6px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.mgrid div{border:1px solid var(--line);border-radius:6px;padding:6px 10px}.mgrid b{display:block;font-size:17px}.mgrid span{font-size:11px;color:var(--mut)}
+.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin:0 4px 0 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1>MantisX Trace Analyzer</h1>
+  <label class="btn">Load JSON…<input id="file" type="file" accept=".json" multiple hidden></label>
+  <button id="csv">Export shot metrics CSV</button>
+  <span class="src" id="src"></span>
+</header>
+<nav id="tabs"><button data-t="overview" class="on">Overview</button><button data-t="session">Session</button><button data-t="shot">Shot</button></nav>
+<main>
+<section id="overview" class="on">
+  <div class="kpis" id="kpis"></div>
+  <div class="row"><div class="card" style="flex-basis:100%"><h3>Trend by shot</h3>
+    <div class="ctl">Metric <select id="trendM"></select><span class="leg"><i style="background:var(--acc2)"></i>shot<i style="background:var(--acc)"></i>session mean</span></div>
+    <canvas id="cTrend" style="height:300px"></canvas><div class="note">Click a point to open that shot. Dashed lines separate sessions.</div></div></div>
+  <div class="row">
+    <div class="card"><h3>Metric vs metric (all shots)</h3>
+      <div class="ctl">X <select id="scX"></select> Y <select id="scY"></select></div>
+      <canvas id="cScat" style="height:320px"></canvas><div class="note" id="scR"></div></div>
+    <div class="card"><h3>What moves your score (correlation)</h3><div class="scroll"><table id="corr"></table></div>
+      <div class="note">Pearson r across all shots. Negative = more of it, lower score. Correlation, not proof. Pull-to-shot drift is nearly the same measurement MantisX uses to score the shot, so expect it to dominate.</div></div>
+  </div>
+  <div class="row"><div class="card" style="flex-basis:100%"><h3>Sessions</h3><div class="scroll"><table id="sesTbl"></table></div></div></div>
+</section>
+
+<section id="session">
+  <div class="ctl">Session <select id="sesSel"></select> Axis <select id="ovAxis"><option value="p">Pitch (up/down)</option><option value="y">Yaw (left/right)</option></select></div>
+  <div class="row">
+    <div class="card"><h3>All shots aligned at the shot (mrad)</h3><canvas id="cOv" style="height:320px"></canvas>
+      <div class="note">Time 0 = shot. Thick line = session mean, grey = each shot, red = selected shot.</div></div>
+    <div class="card"><h3>Aim path, last 1 s before shot (mrad)</h3><canvas id="cXY" style="height:320px"></canvas>
+      <div class="note">Origin = where the sights were at the shot. Up = muzzle rising, right = yaw right.</div></div>
+  </div>
+  <div class="row"><div class="card" style="flex-basis:100%"><h3>Shots</h3><div class="scroll"><table id="shotTbl"></table></div></div></div>
+</section>
+
+<section id="shot">
+  <div class="ctl">Session <select id="sesSel2"></select>
+    <button id="prev">◀ Prev</button><b id="shotLbl"></b><button id="next">Next ▶</button></div>
+  <div class="card" style="margin-bottom:12px"><h3>Shot metrics</h3><div class="mgrid" id="mgrid"></div></div>
+  <div class="row">
+    <div class="card"><h3>Pitch &amp; yaw vs time (mrad, 0 = at shot)</h3><canvas id="cTS" style="height:280px"></canvas>
+      <div class="note leg"><i style="background:var(--acc2)"></i>pitch<i style="background:var(--ok)"></i>yaw · dotted: hold start / trigger pull start / shot</div></div>
+    <div class="card"><h3>Aim speed (mrad/s)</h3><canvas id="cSp" style="height:280px"></canvas></div>
+  </div>
+  <div class="row"><div class="card"><h3>Aim path (mrad), colored by time</h3><canvas id="cXY2" style="height:360px"></canvas>
+    <div class="note">Dark = early, bright = late. Ring = shot.</div></div></div>
+</section>
+</main>
+<div id="tip"></div>
+
+<script>
+const EMBED = /*__DATA__*/null;
+const MRAD = Math.PI/180*1000;
+const $ = s=>document.querySelector(s);
+const css = n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const store = new Map();
+let SES = [], ALL = [];
+const st = {tab:'overview', ses:0, shot:0, sort:{k:'i',d:1}};
+
+/* ---------- data ---------- */
+function ingest(obj,srcName){
+  let list=[];
+  if(!obj) return;
+  if(Array.isArray(obj)) list=obj.map(o=>o.session||o);
+  else if(obj.sessions) list=obj.sessions;
+  else if(obj.session) list=[obj.session];
+  else if(obj.shots) list=[obj];
+  list.forEach(s=>{ if(s && s.shots && s.shots.length) store.set(s.pk,s); });
+  rebuild();
+}
+function metricsOf(sh){
+  const P=sh.pitch, Y=sh.yaw, n=P.length, sr=sh.sample_rate||100, dt=1/sr;
+  const si=Math.min(sh.shot_index,n-1), p0=P[si], y0=Y[si];
+  const rp=P.map(v=>(v-p0)*MRAD), ry=Y.map(v=>(v-y0)*MRAD);
+  const w=Math.round(.5*sr), a=Math.max(0,si-w);
+  let cx=0,cy=0,m=0; for(let i=a;i<si;i++){cx+=ry[i];cy+=rp[i];m++}
+  cx/=m||1; cy/=m||1; let ss=0; for(let i=a;i<si;i++) ss+=(ry[i]-cx)**2+(rp[i]-cy)**2;
+  const rms=Math.sqrt(ss/(m||1));
+  let path=0; for(let i=Math.max(1,si-sr+1);i<=si;i++) path+=Math.hypot(ry[i]-ry[i-1],rp[i]-rp[i-1]);
+  const i1=Math.min(n-1,si+2), i0=Math.max(0,si-2);
+  const speedAt=Math.hypot(ry[i1]-ry[i0],rp[i1]-rp[i0])/((i1-i0)*dt);
+  let rec=0; for(let i=si;i<=Math.min(n-1,si+Math.round(.3*sr));i++) rec=Math.max(rec,Math.hypot(ry[i],rp[i]));
+  const pi=Math.min(sh.pull_index,n-1); const pulld=Math.hypot(ry[pi],rp[pi]);
+  const speed=new Array(n).fill(0); for(let i=1;i<n-1;i++) speed[i]=Math.hypot(ry[i+1]-ry[i-1],rp[i+1]-rp[i-1])/(2*dt);
+  return {rp,ry,speed,si,dt,n,
+    score:parseFloat(sh.score), angle:parseFloat(sh.angle), hold:parseFloat(sh.trigger_hold), pull:parseFloat(sh.trigger_pull),
+    split:parseFloat(sh.split), rms, path, speedAt, rec, pulld,
+    apitch:(sh.absolute_pitch||[NaN])[0], aroll:(sh.absolute_roll||[NaN])[0]};
+}
+function rebuild(){
+  SES=[...store.values()].filter(s=>!s.deleted).sort((a,b)=>a.time_stamp-b.time_stamp);
+  ALL=[]; let g=0;
+  SES.forEach((s,si)=>{
+    s.shots=s.shots.filter(x=>!x.deleted);
+    s.S=s.shots.map((sh,k)=>{const m=metricsOf(sh); m.raw=sh; m.si_=si; m.k=k; m.g=g++; m.ses=s; m.problem=sh.problem||''; return m;});
+    s.mean=s.S.reduce((a,x)=>a+x.score,0)/s.S.length;
+    ALL.push(...s.S);
+  });
+  st.ses=Math.min(st.ses,SES.length-1); st.shot=0;
+  $('#src').textContent=SES.length+' sessions · '+ALL.length+' shots · '+(SES.length?fmtD(SES[0].date)+' → '+fmtD(SES[SES.length-1].date):'');
+  fillSelects(); renderAll();
+}
+const fmtD=d=>new Date(d).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+const fmtDT=d=>new Date(d).toLocaleString(undefined,{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+
+const METRICS=[
+ {k:'score',l:'Score',u:''},
+ {k:'rms',l:'Aim wobble before shot (RMS, last 0.5 s)',u:'mrad'},
+ {k:'path',l:'Path length, last 1 s before shot',u:'mrad'},
+ {k:'speedAt',l:'Aim speed at shot',u:'mrad/s'},
+ {k:'rec',l:'Displacement in 0.3 s after shot',u:'mrad'},
+ {k:'pulld',l:'Displacement from pull start to shot',u:'mrad'},
+ {k:'hold',l:'Trigger hold time',u:'s'},
+ {k:'pull',l:'Trigger pull time',u:'s'},
+ {k:'angle',l:'Break angle',u:'°'},
+ {k:'apitch',l:'Absolute pitch',u:'°'},
+ {k:'aroll',l:'Absolute roll (cant)',u:'°'}];
+const mdef=k=>METRICS.find(m=>m.k===k);
+const fx=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'–';
+
+/* ---------- chart engine ---------- */
+const tip=$('#tip');
+function niceTicks(lo,hi,n=6){
+  if(hi===lo){hi=lo+1}
+  const span=hi-lo, raw=span/n, mag=Math.pow(10,Math.floor(Math.log10(raw))), e=raw/mag;
+  const step=(e>=5?10:e>=2?5:e>=1?2:1)*mag; const out=[];
+  for(let v=Math.ceil(lo/step)*step; v<=hi+1e-9; v+=step) out.push(+v.toPrecision(10));
+  return out;
+}
+function extent(arr,pad=.06){
+  let lo=Infinity,hi=-Infinity; arr.forEach(v=>{if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}});
+  if(!Number.isFinite(lo)){lo=0;hi=1} if(lo===hi){lo-=1;hi+=1}
+  const p=(hi-lo)*pad; return [lo-p,hi+p];
+}
+class Chart{
+  constructor(cv){this.cv=cv;this.pts=[];
+    cv.addEventListener('mousemove',e=>{const p=this.near(e);
+      if(p){tip.style.display='block';tip.textContent=p.tip;tip.style.left=e.clientX+12+'px';tip.style.top=e.clientY+12+'px';cv.style.cursor=p.click?'pointer':'default'}
+      else{tip.style.display='none';cv.style.cursor='default'}});
+    cv.addEventListener('mouseleave',()=>tip.style.display='none');
+    cv.addEventListener('click',e=>{const p=this.near(e);if(p&&p.click)p.click()});}
+  near(e){const r=this.cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=null,bd=14*14;
+    for(const p of this.pts){const d=(p.px-x)**2+(p.py-y)**2;if(d<bd){bd=d;best=p}} return best;}
+  plot(o){
+    const cv=this.cv,dpr=window.devicePixelRatio||1,r=cv.getBoundingClientRect();
+    const W=r.width,H=cv.clientHeight; cv.width=W*dpr;cv.height=H*dpr;
+    const c=this.c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,W,H);
+    const L=54,R=12,T=10,B=36, pw=W-L-R, ph=H-T-B; let [x0,x1]=o.x,[y0,y1]=o.y;
+    if(o.equal){const s=Math.max((x1-x0)/pw,(y1-y0)/ph),cx=(x0+x1)/2,cy=(y0+y1)/2;x0=cx-s*pw/2;x1=cx+s*pw/2;y0=cy-s*ph/2;y1=cy+s*ph/2}
+    this.sx=v=>L+(v-x0)/(x1-x0)*pw; this.sy=v=>T+ph-(v-y0)/(y1-y0)*ph; this.box=[L,T,pw,ph];
+    const fg=css('--mut'),gr=css('--grid');
+    c.font='11px system-ui';c.fillStyle=fg;c.strokeStyle=gr;c.lineWidth=1;
+    c.textAlign='right';c.textBaseline='middle';
+    niceTicks(y0,y1).forEach(v=>{const y=this.sy(v);c.beginPath();c.moveTo(L,y);c.lineTo(L+pw,y);c.stroke();c.fillText(+v.toFixed(4),L-6,y)});
+    c.textAlign='center';c.textBaseline='top';
+    (o.xticks||niceTicks(x0,x1)).forEach(v=>{const x=this.sx(v);c.beginPath();c.moveTo(x,T);c.lineTo(x,T+ph);c.stroke();c.fillText(o.xfmt?o.xfmt(v):+v.toFixed(4),x,T+ph+4)});
+    c.strokeStyle=css('--line');c.strokeRect(L,T,pw,ph);
+    if(o.xl){c.fillStyle=fg;c.textAlign='center';c.fillText(o.xl,L+pw/2,H-14)}
+    if(o.yl){c.save();c.translate(12,T+ph/2);c.rotate(-Math.PI/2);c.textAlign='center';c.fillStyle=fg;c.fillText(o.yl,0,0);c.restore()}
+    c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+    this.pts=[]; o.draw&&o.draw(this); c.restore();
+    this.pts.forEach(p=>{p.px=this.sx(p.x);p.py=this.sy(p.y)});
+  }
+  line(xs,ys,col,w=1.5,a=1,dash){const c=this.c;c.save();c.globalAlpha=a;c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();
+    xs.forEach((x,i)=>{const X=this.sx(x),Y=this.sy(ys[i]);i?c.lineTo(X,Y):c.moveTo(X,Y)});c.stroke();c.restore()}
+  dot(x,y,r,col,a=1,ring){const c=this.c;c.save();c.globalAlpha=a;c.beginPath();c.arc(this.sx(x),this.sy(y),r,0,7);
+    if(ring){c.strokeStyle=col;c.lineWidth=2;c.stroke()}else{c.fillStyle=col;c.fill()}c.restore()}
+  vline(x,col,dash=[4,4],label){const c=this.c,[L,T,pw,ph]=this.box,X=this.sx(x);c.save();c.strokeStyle=col;c.setLineDash(dash);c.beginPath();c.moveTo(X,T);c.lineTo(X,T+ph);c.stroke();
+    if(label){c.fillStyle=col;c.font='11px system-ui';c.textAlign='left';c.textBaseline='top';c.fillText(label,X+3,T+2)}c.restore()}
+  hline(y,col){const c=this.c,[L,T,pw]=this.box,Y=this.sy(y);c.save();c.strokeStyle=col;c.setLineDash([4,4]);c.beginPath();c.moveTo(L,Y);c.lineTo(L+pw,Y);c.stroke();c.restore()}
+}
+const CH={};
+const chart=id=>CH[id]||(CH[id]=new Chart(document.getElementById(id)));
+
+/* ---------- stats ---------- */
+function pearson(xs,ys){const n=xs.length;if(n<3)return NaN;const mx=xs.reduce((a,b)=>a+b)/n,my=ys.reduce((a,b)=>a+b)/n;
+  let sxy=0,sxx=0,syy=0;for(let i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)**2;syy+=(ys[i]-my)**2}
+  return sxy/Math.sqrt(sxx*syy)}
+const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+
+/* ---------- UI plumbing ---------- */
+function fillSelects(){
+  const opts=METRICS.map(m=>`<option value="${m.k}">${m.l}${m.u?' ('+m.u+')':''}</option>`).join('');
+  ['trendM','scX','scY'].forEach(id=>{const e=$('#'+id),v=e.value;e.innerHTML=opts;e.value=v||({trendM:'score',scX:'rms',scY:'score'})[id]});
+  const so=SES.map((s,i)=>`<option value="${i}">${fmtDT(s.date)} · ${s.drill_name} · ${s.S.length} shots · ${fx(s.mean,1)}</option>`).join('');
+  ['sesSel','sesSel2'].forEach(id=>{const e=$('#'+id);e.innerHTML=so;e.value=st.ses});
+}
+function renderAll(){
+  if(!SES.length){document.querySelector('main').insertAdjacentHTML('afterbegin','<p>No data loaded. Use “Load JSON…”.</p>');return}
+  if(st.tab==='overview')renderOverview();
+  if(st.tab==='session')renderSession();
+  if(st.tab==='shot')renderShot();
+}
+$('#tabs').addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;go(t)});
+function go(t){st.tab=t;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));renderAll()}
+['trendM','scX','scY'].forEach(id=>$('#'+id).addEventListener('change',renderOverview));
+$('#ovAxis').addEventListener('change',renderSession);
+['sesSel','sesSel2'].forEach(id=>$('#'+id).addEventListener('change',e=>{st.ses=+e.target.value;st.shot=0;$('#sesSel').value=$('#sesSel2').value=st.ses;renderAll()}));
+$('#prev').onclick=()=>{st.shot=Math.max(0,st.shot-1);renderShot()};
+$('#next').onclick=()=>{st.shot=Math.min(SES[st.ses].S.length-1,st.shot+1);renderShot()};
+document.addEventListener('keydown',e=>{if(st.tab!=='shot'||/SELECT|INPUT/.test(document.activeElement.tagName))return;
+  if(e.key==='ArrowLeft')$('#prev').click();if(e.key==='ArrowRight')$('#next').click()});
+window.addEventListener('resize',()=>renderAll());
+function openShot(s){st.ses=s.si_;st.shot=s.k;$('#sesSel').value=$('#sesSel2').value=st.ses;go('shot')}
+
+/* ---------- Overview ---------- */
+function renderOverview(){
+  const sc=ALL.map(s=>s.score);
+  $('#kpis').innerHTML=[['Sessions',SES.length],['Shots',ALL.length],['Mean score',fx(mean(sc),2)],['Best shot',fx(Math.max(...sc),2)],['Worst shot',fx(Math.min(...sc),2)],
+    ['Mean trigger pull',fx(mean(ALL.map(s=>s.pull)),3)+' s'],['Mean aim wobble',fx(mean(ALL.map(s=>s.rms)),1)+' mrad']].map(([a,b])=>`<div class="kpi"><b>${b}</b><span>${a}</span></div>`).join('');
+  // trend
+  const mk=$('#trendM').value,md=mdef(mk), ys=ALL.map(s=>s[mk]), [y0,y1]=extent(ys);
+  chart('cTrend').plot({x:[-1,ALL.length],y:[y0,y1],xl:'Shot number (chronological)',yl:md.l.split(' (')[0]+(md.u?' ('+md.u+')':''),
+    xticks:niceTicks(0,ALL.length-1,10),
+    draw(ch){let start=0;
+      SES.forEach((s,i)=>{ if(i>0)ch.vline(start-.5,css('--line'),[3,5]); const n=s.S.length,xs=s.S.map(x=>x.g),vv=s.S.map(x=>x[mk]);
+        const mu=mean(vv.filter(Number.isFinite)); ch.line([start-.4,start+n-.6],[mu,mu],css('--acc'),2.5);
+        ch.c.fillStyle=css('--mut');ch.c.font='10px system-ui';ch.c.textAlign='left';ch.c.textBaseline='bottom';ch.c.fillText(new Date(s.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}),ch.sx(start-.3),ch.box[1]+ch.box[3]-2);
+        start+=n;});
+      ALL.forEach(s=>{ch.dot(s.g,s[mk],4,css('--acc2'),.85);ch.pts.push({x:s.g,y:s[mk],tip:`${fmtDT(s.ses.date)} · shot ${s.k+1}\n${md.l}: ${fx(s[mk],3)} ${md.u}\nScore ${fx(s.score)}`,click:()=>openShot(s)})});
+    }});
+  // scatter
+  const xk=$('#scX').value,yk=$('#scY').value,xd=mdef(xk),yd=mdef(yk);
+  const pts=ALL.filter(s=>Number.isFinite(s[xk])&&Number.isFinite(s[yk])), r=pearson(pts.map(s=>s[xk]),pts.map(s=>s[yk]));
+  $('#scR').textContent=`n=${pts.length}   Pearson r = ${fx(r,3)}`;
+  chart('cScat').plot({x:extent(pts.map(s=>s[xk])),y:extent(pts.map(s=>s[yk])),xl:xd.l.split(' (')[0]+(xd.u?' ('+xd.u+')':''),yl:yd.l.split(' (')[0]+(yd.u?' ('+yd.u+')':''),
+    draw(ch){pts.forEach(s=>{ch.dot(s[xk],s[yk],4,css('--acc2'),.75);ch.pts.push({x:s[xk],y:s[yk],tip:`${fmtDT(s.ses.date)} · shot ${s.k+1}\n${xd.l.split(' (')[0]}: ${fx(s[xk],3)}\n${yd.l.split(' (')[0]}: ${fx(s[yk],3)}`,click:()=>openShot(s)})})}});
+  // correlation table
+  const rows=METRICS.filter(m=>m.k!=='score').map(m=>{const p=ALL.filter(s=>Number.isFinite(s[m.k]));return {m,r:pearson(p.map(s=>s[m.k]),p.map(s=>s.score)),n:p.length}})
+    .sort((a,b)=>Math.abs(b.r||0)-Math.abs(a.r||0));
+  $('#corr').innerHTML='<thead><tr><th>Metric</th><th>r vs score</th><th>n</th></tr></thead><tbody>'+rows.map(x=>`<tr><td>${x.m.l}</td><td>${fx(x.r,3)}</td><td>${x.n}</td></tr>`).join('')+'</tbody>';
+  // sessions table
+  $('#sesTbl').innerHTML='<thead><tr><th>Date</th><th>Drill</th><th>Shots</th><th>Mean</th><th>Best</th><th>Wobble (mrad)</th><th>Pull (s)</th><th>Hold (s)</th><th>Time</th></tr></thead><tbody>'+
+    SES.map((s,i)=>`<tr data-i="${i}"><td>${fmtDT(s.date)}</td><td>${s.drill_name}</td><td>${s.S.length}</td><td>${fx(s.mean,2)}</td><td>${fx(Math.max(...s.S.map(x=>x.score)),2)}</td><td>${fx(mean(s.S.map(x=>x.rms)),1)}</td><td>${fx(mean(s.S.map(x=>x.pull)),3)}</td><td>${fx(mean(s.S.map(x=>x.hold)),3)}</td><td>${s.time_display||''}</td></tr>`).join('')+'</tbody>';
+  document.querySelectorAll('#sesTbl tbody tr').forEach(tr=>tr.onclick=()=>{st.ses=+tr.dataset.i;st.shot=0;$('#sesSel').value=$('#sesSel2').value=st.ses;go('session')});
+}
+
+/* ---------- Session ---------- */
+function renderSession(){
+  const s=SES[st.ses],ax=$('#ovAxis').value,key=ax==='p'?'rp':'ry',dt=s.S[0].dt,si=s.S[0].si,n=s.S[0].n;
+  const t=[...Array(n).keys()].map(i=>(i-si)*dt);
+  const all=s.S.flatMap(x=>x[key]), mu=t.map((_,i)=>mean(s.S.map(x=>x[key][i])));
+  chart('cOv').plot({x:[t[0],t[n-1]],y:extent(all),xl:'Time relative to shot (s)',yl:(ax==='p'?'Pitch':'Yaw')+' (mrad)',
+    draw(ch){const pull=s.S.map(x=>(x.raw.pull_index-x.si)*dt);
+      s.S.forEach((x,k)=>{if(k!==st.shot)ch.line(t,x[key],css('--mut'),1,.45)});
+      ch.line(t,mu,css('--acc2'),3);
+      const sel=s.S[st.shot]; ch.line(t,sel[key],css('--acc'),2);
+      ch.vline(0,css('--fg'),[4,4],'shot');ch.vline(mean(pull),css('--mut'),[2,4],'mean pull start');
+      t.forEach((tt,i)=>{if(i%5===0)ch.pts.push({x:tt,y:mu[i],tip:`t=${tt.toFixed(2)} s\nmean ${fx(mu[i],1)} mrad`})});}});
+  const w=Math.min(si,100), a=si-w;
+  const xy=s.S.flatMap(x=>x.ry.slice(a,si+1)).concat(s.S.flatMap(x=>x.rp.slice(a,si+1)));
+  const [e0,e1]=extent(xy,.1),m=Math.max(Math.abs(e0),Math.abs(e1));
+  chart('cXY').plot({x:[-m,m],y:[-m,m],equal:true,xl:'Yaw (mrad)',yl:'Pitch (mrad)',
+    draw(ch){s.S.forEach((x,k)=>{if(k!==st.shot)ch.line(x.ry.slice(a,si+1),x.rp.slice(a,si+1),css('--acc2'),1,.35)});
+      const sel=s.S[st.shot];ch.line(sel.ry.slice(a,si+1),sel.rp.slice(a,si+1),css('--acc'),2.2);
+      ch.dot(0,0,6,css('--fg'),1,true);ch.hline(0,css('--line'));ch.vline(0,css('--line'));
+      s.S.forEach(x=>ch.pts.push({x:x.ry[a],y:x.rp[a],tip:`shot ${x.k+1}: start of path\nscore ${fx(x.score)}`,click:()=>{st.shot=x.k;renderSession()}}))}});
+  // table
+  const cols=[['k','#',x=>x.k+1],['score','Score',x=>fx(x.score)],['angle','Angle °',x=>fx(x.angle,0)],['hold','Hold s',x=>fx(x.hold,2)],['pull','Pull s',x=>fx(x.pull,2)],
+    ['rms','Wobble mrad',x=>fx(x.rms,1)],['path','Path 1s mrad',x=>fx(x.path,1)],['speedAt','Speed@shot mrad/s',x=>fx(x.speedAt,1)],['rec','Post-shot mrad',x=>fx(x.rec,1)],['pulld','Pull drift mrad',x=>fx(x.pulld,1)],['problem','Call',x=>x.problem]];
+  const so=st.sort; const rows=[...s.S].sort((a,b)=>{const k=so.k==='i'?'k':so.k;const va=a[k],vb=b[k];return (typeof va==='string'?va.localeCompare(vb):va-vb)*so.d});
+  $('#shotTbl').innerHTML='<thead><tr>'+cols.map(c=>`<th data-k="${c[0]}">${c[1]}</th>`).join('')+'</tr></thead><tbody>'+
+    rows.map(x=>`<tr data-k="${x.k}" class="${x.k===st.shot?'sel':''}">${cols.map(c=>`<td>${c[2](x)}</td>`).join('')}</tr>`).join('')+'</tbody>';
+  document.querySelectorAll('#shotTbl th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;st.sort=st.sort.k===k?{k,d:-st.sort.d}:{k,d:1};renderSession()});
+  document.querySelectorAll('#shotTbl tbody tr').forEach(tr=>{tr.onclick=()=>{st.shot=+tr.dataset.k;renderSession()};tr.ondblclick=()=>openShot(s.S[+tr.dataset.k])});
+}
+
+/* ---------- Shot ---------- */
+function renderShot(){
+  const s=SES[st.ses],x=s.S[st.shot],n=x.n,dt=x.dt,si=x.si;
+  $('#shotLbl').textContent=`Shot ${x.k+1} of ${s.S.length}  ·  ${fmtDT(s.date)}  ·  score ${fx(x.score)}  ${x.problem?'· '+x.problem:''}`;
+  const M=[['Score',fx(x.score)],['Break angle',fx(x.angle,0)+'°'],['Hold time',fx(x.hold,2)+' s'],['Pull time',fx(x.pull,2)+' s'],['Split',fx(x.split,2)+' s'],
+    ['Wobble (last 0.5 s)',fx(x.rms,1)+' mrad'],['Path (last 1 s)',fx(x.path,1)+' mrad'],['Speed at shot',fx(x.speedAt,1)+' mrad/s'],['Post-shot (0.3 s)',fx(x.rec,1)+' mrad'],
+    ['Pull-to-shot drift',fx(x.pulld,1)+' mrad'],['Abs. pitch',fx(x.apitch,1)+'°'],['Abs. roll',fx(x.aroll,1)+'°']];
+  $('#mgrid').innerHTML=M.map(([a,b])=>`<div><b>${b}</b><span>${a}</span></div>`).join('');
+  const t=[...Array(n).keys()].map(i=>(i-si)*dt), hs=(x.raw.hold_index-si)*dt, ps=(x.raw.pull_index-si)*dt;
+  const marks=ch=>{ch.vline(hs,css('--mut'),[2,4],'hold');ch.vline(ps,css('--mut'),[2,4],'pull');ch.vline(0,css('--fg'),[4,4],'shot')};
+  chart('cTS').plot({x:[t[0],t[n-1]],y:extent(x.rp.concat(x.ry)),xl:'Time relative to shot (s)',yl:'mrad',
+    draw(ch){ch.hline(0,css('--line'));ch.line(t,x.rp,css('--acc2'),2);ch.line(t,x.ry,css('--ok'),2);marks(ch);
+      t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:x.rp[i],tip:`t=${tt.toFixed(2)} s\npitch ${fx(x.rp[i],1)}\nyaw ${fx(x.ry[i],1)} mrad`})})}});
+  chart('cSp').plot({x:[t[0],t[n-1]],y:[0,extent(x.speed,.1)[1]],xl:'Time relative to shot (s)',yl:'mrad/s',
+    draw(ch){ch.line(t,x.speed,css('--acc'),2);marks(ch);t.forEach((tt,i)=>{if(i%2===0)ch.pts.push({x:tt,y:x.speed[i],tip:`t=${tt.toFixed(2)} s\n${fx(x.speed[i],1)} mrad/s`})})}});
+  const [e0,e1]=extent(x.ry.concat(x.rp),.1),m=Math.max(Math.abs(e0),Math.abs(e1));
+  chart('cXY2').plot({x:[-m,m],y:[-m,m],equal:true,xl:'Yaw (mrad)',yl:'Pitch (mrad)',
+    draw(ch){ch.hline(0,css('--line'));ch.vline(0,css('--line'));const c=ch.c;
+      for(let i=1;i<n;i++){const f=i/n;c.strokeStyle=`hsl(${215-215*f},80%,${35+30*f}%)`;c.lineWidth=2.2;c.beginPath();c.moveTo(ch.sx(x.ry[i-1]),ch.sy(x.rp[i-1]));c.lineTo(ch.sx(x.ry[i]),ch.sy(x.rp[i]));c.stroke()}
+      ch.dot(0,0,7,css('--fg'),1,true);
+      for(let i=0;i<n;i+=3)ch.pts.push({x:x.ry[i],y:x.rp[i],tip:`t=${t[i].toFixed(2)} s\nyaw ${fx(x.ry[i],1)} pitch ${fx(x.rp[i],1)} mrad`})}});
+}
+
+/* ---------- load / export ---------- */
+$('#file').addEventListener('change',async e=>{for(const f of e.target.files){try{ingest(JSON.parse(await f.text()),f.name)}catch(err){alert(f.name+': '+err.message)}}e.target.value=''});
+document.body.addEventListener('dragover',e=>e.preventDefault());
+document.body.addEventListener('drop',async e=>{e.preventDefault();for(const f of e.dataTransfer.files){try{ingest(JSON.parse(await f.text()),f.name)}catch(err){alert(f.name+': '+err.message)}}});
+$('#csv').onclick=()=>{const keys=METRICS.map(m=>m.k).concat(['split']);
+  const rows=[['session_pk','session_date','shot_no','call'].concat(keys).join(',')].concat(ALL.map(s=>[s.ses.pk,s.ses.date,s.k+1,'"'+s.problem+'"'].concat(keys.map(k=>Number.isFinite(s[k])?s[k]:'')).join(',')));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));a.download='mantis-shot-metrics.csv';a.click()};
+
+if(EMBED) ingest(EMBED,'embedded');
+</script>
+</body>
+</html>
