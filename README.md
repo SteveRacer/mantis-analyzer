@@ -16,7 +16,7 @@ No install, no server, no network: open `mantis-analyzer.html` in any modern bro
 
 Aim path colors: dark grey = Approach (more than 3 s before the shot), green = Settle (3 to 1 s before), yellow = Hold (last 1 s), red = Follow Through (1 s after), light grey = Lower (more than 1 s after).
 
-Choose / reorder: the Overview tiles, Session table columns and Shot view metrics each have a Choose button (tick, drag or arrows). Choices and the unit setting are saved in the browser.
+Choose / reorder: the metric tiles (shared by Overview and Shot views) and the Session table columns each have a Choose button (tick, drag or arrows). Choices and the unit setting are saved in the browser.
 
 Auto zoom: graphs open zoomed to the steady hold around the shot, ignoring big swings while settling or lowering the gun. Full trace shows everything.
 
