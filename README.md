@@ -5,7 +5,7 @@ No install, no server, no network: open `mantis-analyzer.html` in any modern bro
 
 ## Use
 1. Open `mantis-analyzer.html`.
-2. Click **Load JSON...** (or drag files onto the page) and pick a traces file. Several files can be loaded; sessions are merged by session id.
+2. Click **Load Example** to try it with sample data (90 dry-fire shots from 7 sessions, Feb 17–25 2026, also in `example-data.json`), or click **Load JSON...** (or drag files onto the page) and pick a traces file. Several files can be loaded; sessions are merged by session id.
 3. Tabs:
    - **Overview**: metric over time (by shot, date or session mean with SD, with a linear trend), summary statistics for every metric, metric vs metric scatter, session table.
    - **Session**: pitch and yaw vs time with the aim path alongside, zoom and pan, playback of the selected shot at Full / Half / Quarter speed, a time-window control, and a sortable shot table.
@@ -14,7 +14,7 @@ No install, no server, no network: open `mantis-analyzer.html` in any modern bro
 5. The **mrad / MOA** switch at the top right changes every angular value and chart.
 6. **Export shot metrics CSV** writes every metric for use in Excel.
 
-Aim path colors: green = earlier than 1 s before the shot, yellow = last 1 s before the shot, red = after the shot.
+Aim path colors: dark grey = Approach (more than 3 s before the shot), green = Settle (3 to 1 s before), yellow = Hold (last 1 s), red = Follow Through (1 s after), light grey = Lower (more than 1 s after).
 
 Choose / reorder: the Overview tiles, Session table columns and Shot view metrics each have a Choose button (tick, drag or arrows). Choices and the unit setting are saved in the browser.
 
