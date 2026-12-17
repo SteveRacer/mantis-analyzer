@@ -7,8 +7,8 @@ No install, no server, no network: open `mantis-analyzer.html` in any modern bro
 1. Open `mantis-analyzer.html`.
 2. Click **Load Example** to try it with sample data (90 dry-fire shots from 7 sessions, Feb 17–25 2026, also in `example-data.json`), or click **Load JSON...** (or drag files onto the page) and pick a traces file. Several files can be loaded; sessions are merged by session id.
 3. Tabs:
-   - **Overview**: metric over time (by shot, date or session mean with SD, with a linear trend), summary statistics for every metric, metric vs metric scatter, session table.
-   - **Session**: pitch and yaw vs time with the aim path alongside, zoom and pan, playback of the selected shot at Full / Half / Quarter speed, a time-window control, and a sortable shot table.
+   - **Overview**: metrics over time (by shot, date or session mean with SD, with a linear trend), summary statistics for every metric, metric vs metric scatter plots, session table.
+   - **Session**: Movemnet (pitch and yaw) vs time with the aiming path alongside, zoom and pan, playback of the selected shot at Full / Half / Quarter speed, a time-window control, and a sortable shot table.
    - **Shot**: all metrics for one shot, traces, aim speed and aim path with playback. Arrow keys step through shots, Space plays.
 4. Hover or click any metric name or box for a short definition.
 5. The **mrad / MOA** switch at the top right changes every angular value and chart.
