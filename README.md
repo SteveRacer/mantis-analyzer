@@ -22,6 +22,15 @@ Auto zoom: graphs open zoomed to the steady hold around the shot, ignoring big s
 
 Zoom (mouse inside the plot area): wheel zooms time on the time graphs (Shift+wheel zooms mrad), wheel zooms the aim path, drag pans, double-click resets.
 
+## Getting your own trace data from MantisX
+MantisX's CSV exports don't include the shot traces. Click **Get my MantisX data** in the analyzer and follow the steps:
+1. Drag the **MantisX → JSON** button to your browser's bookmarks bar (a bookmarklet).
+2. Sign in at train.mantisx.com and wait for your home page.
+3. Click the bookmark. It downloads all your pistol/rifle sessions with traces as `mantisx-traces-<date>.json`.
+4. Open that file with **Load JSON...**.
+
+The bookmarklet (source in `bookmarklet.js`) runs only in your browser, using the MantisX session you are signed in to; nothing is stored or sent anywhere except MantisX. It saves MantisX's own `get-session` responses unchanged, wrapped as `{"sessions": [...]}`. It may stop working if MantisX changes its website.
+
 ## Input format
 JSON with `sessions[]`, each having `shots[]` that carry `pitch` and `yaw` arrays (degrees, sampled at `sample_rate` Hz) plus `shot_index`, `hold_index`, `pull_index`, `score`, `angle`, `trigger_hold`, `trigger_pull`. This is the shape of the MantisX `get-session` response; a single response or a list of them also loads.
 

@@ -61,9 +61,11 @@ th{white-space:normal;vertical-align:bottom;line-height:1.25}
 #shotBtns{position:relative;display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:10px}
 .sbpage{display:grid;gap:4px;flex:none;scroll-snap-align:start}
 .sbpage button{width:40px;padding:4px 0}.sbpage button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-#picker{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:30}
-#picker .mbox{background:var(--card);border-radius:10px;padding:14px 16px;width:min(480px,94vw);max-height:86vh;display:flex;flex-direction:column}
-#picker h4{margin:0 0 4px;font-size:15px}
+#picker,#gdm{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;z-index:30}
+#picker .mbox,#gdm .mbox{background:var(--card);border-radius:10px;padding:14px 16px;width:min(480px,94vw);max-height:86vh;display:flex;flex-direction:column}
+#gdm .mbox{width:min(600px,94vw);overflow:auto;line-height:1.5}#gdm ol{padding-left:20px;margin:6px 0}#gdm li{margin-bottom:6px}
+.bm{display:inline-block;padding:5px 12px;border-radius:6px;background:var(--acc2);color:#fff!important;text-decoration:none;font-weight:600;cursor:grab}
+#picker h4,#gdm h4{margin:0 0 4px;font-size:15px}
 #pkL{list-style:none;margin:8px 0;padding:0;overflow:auto;flex:1}
 #pkL li{display:flex;align-items:center;gap:8px;padding:4px 6px;border:1px solid var(--grid);border-radius:6px;margin-bottom:4px;background:var(--card)}
 #pkL li label{flex:1;cursor:pointer}#pkL .h{cursor:grab;color:var(--mut)}#pkL li button{padding:0 6px;font-size:11px}#pkL li.drag{opacity:.4}
@@ -78,6 +80,7 @@ th{white-space:normal;vertical-align:bottom;line-height:1.25}
 <header>
   <h1>MantisX Trace Analyzer</h1>
   <label class="btn">Load JSON…<input id="file" type="file" accept=".json" multiple hidden></label>
+  <button id="gd" title="How to download your own trace data from MantisX">Get my MantisX data</button>
   <button id="ex" title="Load sample data (90 dry-fire shots, Feb 17–25 2026) to try the analyzer">Load Example</button>
   <button id="csv">Export shot metrics CSV</button>
   <span class="src" id="src"></span>
@@ -141,6 +144,17 @@ th{white-space:normal;vertical-align:bottom;line-height:1.25}
 </section>
 </main>
 <div id="tip"></div><div id="pop"></div>
+<div id="gdm"><div class="mbox"><h4>Get your trace data from MantisX</h4>
+  <div>MantisX's own CSV exports don't include the shot traces. This bookmark downloads them from your MantisX account.</div>
+  <ol>
+   <li>Show your browser's bookmarks bar (Ctrl+Shift+B, or ⌘+Shift+B on a Mac).</li>
+   <li>Drag this button onto the bookmarks bar: <a class="bm" href="javascript:(async%20()%20=&gt;%20{%20if%20(location.hostname%20!==%20&#x27;train.mantisx.com&#x27;%20||%20typeof%20user_pk%20===%20&#x27;undefined&#x27;%20||%20typeof%20user_sk%20===%20&#x27;undefined&#x27;)%20{%20alert(&#x27;Open%20https://train.mantisx.com,%20sign%20in,%20wait%20for%20your%20home%20page%20to%20load,%20then%20click%20this%20bookmark%20again.&#x27;);%20return;%20}%20if%20(window.__mxBusy)%20return;%20window.__mxBusy%20=%20true;%20const%20box%20=%20document.createElement(&#x27;div&#x27;);%20box.style.cssText%20=%20&#x27;position:fixed;top:16px;right:16px;z-index:99999;background:%23fff;color:%23111;border:2px%20solid%20%230969da;border-radius:10px;padding:14px%2018px;font:14px%20system-ui,sans-serif;box-shadow:0%206px%2024px%20%230004;max-width:340px&#x27;;%20const%20say%20=%20(h)%20=&gt;%20{%20box.innerHTML%20=%20&#x27;%3Cb&gt;MantisX%20trace%20export%3C/b&gt;%3Cbr&gt;&#x27;%20+%20h;%20};%20document.body.appendChild(box);%20const%20ck%20=%20(document.cookie.match(/(?:%5E|;%5Cs*)csrftoken=([%5E;]+)/)%20||%20[])[1]%20||%20&#x27;&#x27;;%20const%20post%20=%20(url,%20body)%20=&gt;%20fetch(url,%20{%20method:%20&#x27;POST&#x27;,%20credentials:%20&#x27;same-origin&#x27;,%20headers:%20{%20&#x27;Content-Type&#x27;:%20&#x27;application/json&#x27;,%20&#x27;X-CSRFToken&#x27;:%20ck%20},%20body:%20JSON.stringify(Object.assign({%20user_pk:%20user_pk,%20user_secret_key:%20user_sk%20},%20body))%20}).then((r)%20=&gt;%20{%20if%20(!r.ok)%20throw%20new%20Error(url%20+%20&#x27;%20returned%20HTTP%20&#x27;%20+%20r.status);%20return%20r.json();%20});%20try%20{%20say(&#x27;Finding%20sessions%E2%80%A6&#x27;);%20const%20hist%20=%20await%20post(&#x27;/session-history&#x27;,%20{%20profiled_user_pk:%20user_pk,%20highlights:%20false,%20type:%20&#x27;pistol&#x27;,%20start_date:%20new%20Date(2010,%200,%201),%20end_date:%20new%20Date(Date.now()%20+%20864e5)%20});%20const%20list%20=%20(hist.sessions%20||%20[]).sort((a,%20b)%20=&gt;%20(a.date%20%3C%20b.date%20?%20-1%20:%201));%20if%20(!list.length)%20throw%20new%20Error(&#x27;No%20pistol/rifle%20sessions%20found%20for%20this%20account.&#x27;);%20const%20out%20=%20[];%20const%20failed%20=%20[];%20for%20(let%20i%20=%200;%20i%20%3C%20list.length;%20i++)%20{%20say(&#x27;Downloading%20session%20&#x27;%20+%20(i%20+%201)%20+%20&#x27;%20of%20&#x27;%20+%20list.length%20+%20&#x27;%E2%80%A6&#x27;);%20try%20{%20const%20d%20=%20await%20post(&#x27;/get-session&#x27;,%20{%20session_pk:%20list[i].pk%20});%20if%20(d%20&amp;&amp;%20d.session)%20out.push(d.session);%20else%20failed.push(list[i].pk);%20}%20catch%20(e)%20{%20failed.push(list[i].pk);%20}%20}%20const%20shots%20=%20out.reduce((n,%20s)%20=&gt;%20n%20+%20((s.shots%20||%20[]).length),%200);%20const%20file%20=%20{%20source:%20&#x27;MantisX%20get-session&#x27;,%20exported:%20new%20Date().toISOString(),%20sessions:%20out%20};%20if%20(window.__mxTest)%20{%20window.__mxResult%20=%20{%20sessions:%20out.length,%20shots:%20shots,%20failed:%20failed.length,%20first:%20out.length%20?%20out[0].date%20:%20null,%20last:%20out.length%20?%20out[out.length%20-%201].date%20:%20null,%20hasTraces:%20out.every((s)%20=&gt;%20(s.shots%20||%20[]).every((h)%20=&gt;%20Array.isArray(h.pitch)%20&amp;&amp;%20h.pitch.length%20&gt;%200))%20};%20say(&#x27;Test%20run%20finished.&#x27;);%20setTimeout(()%20=&gt;%20box.remove(),%203000);%20return;%20}%20const%20name%20=%20&#x27;mantisx-traces-&#x27;%20+%20new%20Date().toISOString().slice(0,%2010)%20+%20&#x27;.json&#x27;;%20const%20a%20=%20document.createElement(&#x27;a&#x27;);%20a.href%20=%20URL.createObjectURL(new%20Blob([JSON.stringify(file)],%20{%20type:%20&#x27;application/json&#x27;%20}));%20a.download%20=%20name;%20document.body.appendChild(a);%20a.click();%20a.remove();%20say(&#x27;Done:%20&#x27;%20+%20out.length%20+%20&#x27;%20sessions,%20&#x27;%20+%20shots%20+%20&#x27;%20shots%20saved%20as%20%3Cb&gt;&#x27;%20+%20name%20+%20&#x27;%3C/b&gt;.&#x27;%20+%20(failed.length%20?%20&#x27;%3Cbr&gt;&#x27;%20+%20failed.length%20+%20&#x27;%20session(s)%20could%20not%20be%20downloaded.&#x27;%20:%20&#x27;&#x27;)%20+%20&#x27;%3Cbr&gt;Open%20it%20in%20the%20MantisX%20Trace%20Analyzer%20with%20Load%20JSON.%3Cbr&gt;%3Ca%20href=%22%23%22%20id=%22mxClose%22&gt;Close%3C/a&gt;&#x27;);%20box.querySelector(&#x27;%23mxClose&#x27;).onclick%20=%20(e)%20=&gt;%20{%20e.preventDefault();%20box.remove();%20};%20}%20catch%20(e)%20{%20say(&#x27;%3Cspan%20style=%22color:%23b00%22&gt;Export%20failed:%20&#x27;%20+%20String(e.message%20||%20e)%20+%20&#x27;%3C/span&gt;%3Cbr&gt;MantisX%20may%20have%20changed%20its%20site.%3Cbr&gt;%3Ca%20href=%22%23%22%20id=%22mxClose%22&gt;Close%3C/a&gt;&#x27;);%20box.querySelector(&#x27;%23mxClose&#x27;).onclick%20=%20(ev)%20=&gt;%20{%20ev.preventDefault();%20box.remove();%20};%20}%20finally%20{%20window.__mxBusy%20=%20false;%20}%20})();" title="Drag me to your bookmarks bar">MantisX → JSON</a></li>
+   <li>Go to <b>train.mantisx.com</b>, sign in and wait for your home page to load.</li>
+   <li>Click the <b>MantisX → JSON</b> bookmark. A box at the top right shows progress, then your browser saves <code>mantisx-traces-<i>date</i>.json</code>.</li>
+   <li>Come back here and use <b>Load JSON…</b> to open that file.</li>
+  </ol>
+  <div class="note" style="margin:0">It runs only in your own browser, using the MantisX session you're already signed in to. Your password and account key are not stored or sent anywhere except MantisX. It downloads pistol/rifle sessions. If MantisX changes its website, the bookmark may stop working.</div>
+  <div class="pbar" style="margin-top:10px"><span style="flex:1"></span><button id="gdClose" class="pl">Close</button></div></div></div>
 <div id="picker"><div class="mbox"><h4 id="pkT"></h4><div class="note" style="margin:0">Tick to show. Drag or use the arrows to reorder. Saved in this browser.</div><ul id="pkL"></ul>
   <div class="pbar"><button id="pkAll">All</button><button id="pkNone">None</button><button id="pkDef">Default</button><span style="flex:1"></span><button id="pkDone" class="pl">Done</button></div></div></div>
 
@@ -357,7 +371,7 @@ document.addEventListener('mouseout',e=>{const el=e.target.closest&&e.target.clo
 document.addEventListener('click',e=>{const el=e.target.closest&&e.target.closest(INF);
   if(el&&pinnedEl!==el){pinnedEl=el;showPop(infoKey(el),e);pop.style.borderWidth='2px'}
   else{pinnedEl=null;pop.style.borderWidth='1px';if(!el)pop.style.display='none'}},true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){pinnedEl=null;pop.style.display='none';$('#picker').style.display='none'}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){pinnedEl=null;pop.style.display='none';$('#picker').style.display='none';$('#gdm').style.display='none'}});
 
 /* ---------- players ---------- */
 function playerHTML(pre){return `<div class="pbar"><button class="pl" id="${pre}Play">▶ Play</button><button id="${pre}Rst" title="Back to full trace">⏮ Reset</button>
@@ -394,7 +408,7 @@ function fillSelects(){
 }
 function pauseAll(){SP&&SP.pause();HP&&HP.pause()}
 function renderAll(){
-  if(!SES.length){if(!$('#nodata'))document.querySelector('main').insertAdjacentHTML('afterbegin','<p id="nodata">No data loaded yet. Use “Load JSON…”, drop a traces file on this page, or click “Load Example” to try it with sample data.</p>');return}
+  if(!SES.length){if(!$('#nodata'))document.querySelector('main').insertAdjacentHTML('afterbegin','<p id="nodata">No data loaded yet. Use “Load JSON…”, drop a traces file on this page, or click “Load Example” to try it with sample data. To get your own traces, click “Get my MantisX data”.</p>');return}
   const nd=$('#nodata');if(nd)nd.remove();
   if(st.tab==='overview')renderOverview();
   if(st.tab==='session')renderSession();
@@ -594,6 +608,9 @@ $('#pkDone').onclick=()=>$('#picker').style.display='none';
 $('#picker').addEventListener('click',e=>{if(e.target.id==='picker')$('#picker').style.display='none'});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pick');if(b){e.stopPropagation();openPicker(b.dataset.list)}});
 
+$('#gd').onclick=()=>$('#gdm').style.display='flex';$('#gdClose').onclick=()=>$('#gdm').style.display='none';
+$('#gdm').addEventListener('click',e=>{if(e.target.id==='gdm')$('#gdm').style.display='none'});
+$('#gdm .bm').addEventListener('click',e=>{e.preventDefault();alert('Drag this button to your bookmarks bar, then click it while you are on train.mantisx.com.')});
 /* ---------- init ---------- */
 if(PREFS.unit==='MOA'){UNIT='MOA'}applyUnitUI();
 $('#sPlayer').innerHTML=playerHTML('s');$('#hPlayer').innerHTML=playerHTML('h');
