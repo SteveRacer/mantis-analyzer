@@ -1,11 +1,13 @@
 # MantisX Trace Analyzer
 
+Also reads SCATT Expert exports (`.scatt-expert`) and compares them with MantisX when both were recorded together.
+
 Single-file, offline viewer and analyzer for MantisX dry-fire / live-fire session data.
 No install, no server, no network: open `mantis-analyzer.html` in any modern browser.
 
 ## Use
 1. Open `mantis-analyzer.html`.
-2. Click **Load Example** to try it with sample data (90 dry-fire shots from 7 sessions, Feb 17–25 2026, also in `example-data.json`), or click **Load JSON...** (or drag files onto the page) and pick a traces file. Several files can be loaded; sessions are merged by session id.
+2. Click **Load files…** to open MantisX JSON and/or SCATT `.scatt-expert` files (several at once is fine), or click **Load Example** to try it with sample data (90 dry-fire shots from 7 sessions, Feb 17–25 2026, also in `example-data.json`), or click **Load JSON...** (or drag files onto the page) and pick a traces file. Several files can be loaded; sessions are merged by session id.
 3. Tabs:
    - **Overview**: metrics over time (by shot, date or session mean with SD, with a linear trend), summary statistics for every metric, metric vs metric scatter plots, session table.
    - **Session**: Movemnet (pitch and yaw) vs time with the aiming path alongside, zoom and pan, playback of the selected shot at Full / Half / Quarter speed, a time-window control, and a sortable shot table.
@@ -30,6 +32,11 @@ MantisX's CSV exports don't include the shot traces. Click **Get my MantisX data
 4. Open that file with **Load JSON...**.
 
 The bookmarklet (source in `bookmarklet.js`) runs only in your browser, using the MantisX session you are signed in to; nothing is stored or sent anywhere except MantisX. It saves MantisX's own `get-session` responses unchanged, wrapped as `{"sessions": [...]}`. It may stop working if MantisX changes its website.
+
+## SCATT Expert files
+- Load a `.scatt-expert` export (from SCATT Expert for Windows or the iPad app) with **Load files…** or drag it onto the page. Everything is read in the browser; nothing is uploaded.
+- SCATT traces (target-plane mm, 120 Hz) are converted to angle using the session's distance, so all views and metrics work the same as for MantisX. MantisX-only values (Mantis Score, call, trigger times) are blank for SCATT shots.
+- **Compare tab:** when a MantisX session and a SCATT session were recorded at the same time, they are paired automatically by shot times (the two clocks may differ). It shows metric agreement on the paired shots and overlays each shot's traces.
 
 ## Input format
 JSON with `sessions[]`, each having `shots[]` that carry `pitch` and `yaw` arrays (degrees, sampled at `sample_rate` Hz) plus `shot_index`, `hold_index`, `pull_index`, `score`, `angle`, `trigger_hold`, `trigger_pull`. This is the shape of the MantisX `get-session` response; a single response or a list of them also loads.
